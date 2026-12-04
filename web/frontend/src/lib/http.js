@@ -2,6 +2,8 @@
  * HTTP 访问层：统一注入会话令牌、解析错误、处理 401 失效。
  * 所有页面只通过这里访问 /api，不直接调用 fetch。
  */
+import { lookup } from './i18n-lookup';
+
 export const AUTH_STORAGE_KEY = 'cyberstrike-auth';
 
 export function readStoredAuth() {
@@ -21,7 +23,7 @@ export function readStoredAuth() {
             scope: stored.scope || ''
         };
     } catch (error) {
-        console.warn('读取会话失败:', error);
+        console.warn('readStoredAuth failed:', error);
         return null;
     }
 }
@@ -90,12 +92,12 @@ async function readError(response) {
     try {
         if (contentType.includes('application/json')) {
             const payload = await response.json();
-            return { message: payload.error || payload.message || `请求失败（HTTP ${response.status}）`, payload };
+            return { message: payload.error || payload.message || lookup('common.requestFailed', { status: response.status }), payload };
         }
         const text = await response.text();
-        return { message: text?.slice(0, 300) || `请求失败（HTTP ${response.status}）`, payload: text };
+        return { message: text?.slice(0, 300) || lookup('common.requestFailed', { status: response.status }), payload: text };
     } catch (error) {
-        return { message: `请求失败（HTTP ${response.status}）`, payload: null };
+        return { message: lookup('common.requestFailed', { status: response.status }), payload: null };
     }
 }
 
@@ -124,8 +126,8 @@ export async function request(path, options = {}) {
     try {
         response = await fetch(buildUrl(path, query), { method, headers: finalHeaders, body: payload, signal: controller.signal });
     } catch (error) {
-        if (error.name === 'AbortError') throw new ApiError('请求已取消', { path });
-        throw new ApiError('网络连接失败，请检查服务状态', { path });
+        if (error.name === 'AbortError') throw new ApiError(lookup('common.requestCancelled'), { path });
+        throw new ApiError(lookup('common.networkError'), { path });
     } finally {
         if (timer) clearTimeout(timer);
         if (signal) signal.removeEventListener('abort', abort);
@@ -198,7 +200,7 @@ export function postStream(path, body, { onEvent, onError, onClose, signal } = {
                 const { message } = await readError(response);
                 throw new ApiError(message, { status: response.status, path });
             }
-            if (!response.body) throw new ApiError('服务端未返回流式响应', { path });
+            if (!response.body) throw new ApiError(lookup('common.streamUnavailable'), { path });
             const reader = response.body.getReader();
             const decoder = new TextDecoder();
             let buffer = '';
@@ -234,8 +236,8 @@ export function postStream(path, body, { onEvent, onError, onClose, signal } = {
     return () => controller.abort();
 }
 
-export function errorMessage(error, fallback = '操作失败') {
-    if (!error) return fallback;
+export function errorMessage(error, fallback) {
+    if (!error) return fallback ?? '';
     if (typeof error === 'string') return error;
-    return error.message || fallback;
+    return error.message || fallback ?? '';
 }

@@ -61,7 +61,14 @@
     "forbidden": "Недостаточно прав для просмотра этой страницы",
     "enabled": "Включено",
     "disabled": "Отключено",
-    "downloadFailed": "Не удалось скачать файл"
+    "downloadFailed": "Не удалось скачать файл",
+    "collapse": "Свернуть",
+    "expand": "Развернуть",
+    "operationFailed": "Не удалось выполнить операцию",
+    "requestFailed": "Запрос не удался (HTTP {{status}})",
+    "requestCancelled": "Запрос отменён",
+    "networkError": "Не удалось подключиться к сети; проверьте состояние сервиса",
+    "streamUnavailable": "Сервер не вернул потоковый ответ"
   },
   "header": {
     "title": "CyberStrikeAI",

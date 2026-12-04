@@ -3,21 +3,13 @@
  * 枚举取自 internal/database/vulnerability.go（severity / status 注释），
  * 查询参数取自 internal/handler/vulnerability.go 的 parseVulnerabilityListFilter。
  */
-import { SEVERITY_LABEL } from '../../lib/format';
+import { severityLabel } from '../../lib/format';
 
 export const SEVERITY_CODES = ['critical', 'high', 'medium', 'low', 'info'];
 export const STATUS_CODES = ['open', 'confirmed', 'fixed', 'ignored', 'false_positive'];
 export const FILTER_KEYS = ['q', 'severity', 'status', 'archived', 'project_id', 'conversation_id', 'task_id', 'conversation_tag', 'task_tag', 'assessment_id'];
 export const DEFAULT_PAGE_SIZE = 20;
 export const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
-
-const SEVERITY_KEYS = {
-    critical: 'dashboard.severityCritical',
-    high: 'dashboard.severityHigh',
-    medium: 'dashboard.severityMedium',
-    low: 'dashboard.severityLow',
-    info: 'dashboard.severityInfo'
-};
 
 const STATUS_KEYS = {
     open: 'vulnerabilityPage.statusOpen',
@@ -27,44 +19,36 @@ const STATUS_KEYS = {
     false_positive: 'vulnerabilityPage.statusFalsePositive'
 };
 
-const STATUS_FALLBACK = {
-    open: '待处理',
-    confirmed: '已确认',
-    fixed: '已修复',
-    ignored: '已忽略',
-    false_positive: '误报'
-};
-
-const HISTORY_FALLBACK = {
-    retest: '复测结果',
-    retest_started: '复测分支已创建',
-    merge: '归并上报',
-    split: '拆分归并组',
-    detach: '解除关联'
+const HISTORY_KEYS = {
+    retest: 'vulnerabilityPage.history_retest',
+    retest_started: 'vulnerabilityPage.history_retest_started',
+    merge: 'vulnerabilityPage.history_merge',
+    split: 'vulnerabilityPage.history_split',
+    detach: 'vulnerabilityPage.history_detach'
 };
 
 const SORT_OPTIONS = [
-    { value: '', key: 'vulnerabilityPage.sortDefault', fallback: '默认顺序' },
-    { value: 'severity', key: 'vulnerabilityPage.sortSeverity', fallback: '高危优先' },
-    { value: 'latest', key: 'vulnerabilityPage.sortLatest', fallback: '创建时间：最新优先' },
-    { value: 'oldest', key: 'vulnerabilityPage.sortOldest', fallback: '创建时间：最早优先' }
+    { value: '', key: 'vulnerabilityPage.sortDefault' },
+    { value: 'severity', key: 'vulnerabilityPage.sortSeverity' },
+    { value: 'latest', key: 'vulnerabilityPage.sortLatest' },
+    { value: 'oldest', key: 'vulnerabilityPage.sortOldest' }
 ];
 
 export function severityText(t, code) {
     if (!code) return '—';
-    const key = SEVERITY_KEYS[code];
-    return key ? t(key, null, SEVERITY_LABEL[code] || code) : String(code);
+    return severityLabel(code, t) || String(code);
 }
 
 export function statusText(t, code) {
     if (!code) return '—';
     const key = STATUS_KEYS[code];
-    return key ? t(key, null, STATUS_FALLBACK[code] || code) : String(code);
+    return key ? t(key) : String(code);
 }
 
 export function historyText(t, kind) {
     if (!kind) return '—';
-    return t(`vulnerabilityPage.history_${kind}`, null, HISTORY_FALLBACK[kind] || kind);
+    const key = HISTORY_KEYS[kind];
+    return key ? t(key) : String(kind);
 }
 
 export function severityOptions(t) {
@@ -76,7 +60,7 @@ export function statusOptions(t) {
 }
 
 export function sortOptions(t) {
-    return SORT_OPTIONS.map(item => ({ value: item.value, label: t(item.key, null, item.fallback) }));
+    return SORT_OPTIONS.map(item => ({ value: item.value, label: t(item.key) }));
 }
 
 /** 列表/统计/导出共用的筛选查询；空值不发送，避免后端把空串当条件。 */

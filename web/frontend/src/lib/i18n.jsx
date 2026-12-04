@@ -2,6 +2,7 @@
  * 国际化：复用仓库既有 web/static/i18n/*.json 词条，保持与后端/文档一致的键名。
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { registerResources } from './i18n-lookup';
 
 export const LANGUAGES = [
     { id: 'zh-CN', label: '简体中文' },
@@ -66,6 +67,7 @@ export function I18nProvider({ children }) {
                 if (cancelled) return;
                 setResources({ current, fallback, english });
                 setReady(true);
+                registerResources(current);
             });
         document.documentElement.lang = lang;
         document.documentElement.dir = lang === 'ar-SA' ? 'rtl' : 'ltr';

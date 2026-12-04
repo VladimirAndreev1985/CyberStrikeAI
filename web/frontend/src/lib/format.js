@@ -10,13 +10,20 @@ export const SEVERITY_COLOR = {
     info: 'grey'
 };
 
-export const SEVERITY_LABEL = {
-    critical: '严重',
-    high: '高危',
-    medium: '中危',
-    low: '低危',
-    info: '信息'
+export const SEVERITY_LABEL_KEYS = {
+    critical: 'dashboard.severityCritical',
+    high: 'dashboard.severityHigh',
+    medium: 'dashboard.severityMedium',
+    low: 'dashboard.severityLow',
+    info: 'dashboard.severityInfo'
 };
+
+/** 按 severity key 取本地化标签。 */
+export function severityLabel(key, t) {
+    const k = String(key || '').toLowerCase();
+    const labelKey = SEVERITY_LABEL_KEYS[k];
+    return labelKey && t ? t(labelKey) : (key || '—');
+}
 
 export const STATUS_COLOR = {
     running: 'blue',
@@ -41,25 +48,33 @@ export const STATUS_COLOR = {
     archived: 'grey'
 };
 
-export function formatDateTime(value, locale = 'zh-CN') {
-    if (!value) return '—';
-    const date = value instanceof Date ? value : new Date(value);
-    if (!Number.isFinite(date.getTime())) return '—';
-    return date.toLocaleString(locale, { hour12: false });
+function defaultLocale() {
+    try {
+        return localStorage.getItem('csai_lang') || navigator.language || 'zh-CN';
+    } catch (error) {
+        return 'zh-CN';
+    }
 }
 
-export function formatDate(value, locale = 'zh-CN') {
+export function formatDateTime(value, locale) {
     if (!value) return '—';
     const date = value instanceof Date ? value : new Date(value);
     if (!Number.isFinite(date.getTime())) return '—';
-    return date.toLocaleDateString(locale);
+    return date.toLocaleString(locale || defaultLocale(), { hour12: false });
 }
 
-export function formatTime(value, locale = 'zh-CN') {
+export function formatDate(value, locale) {
     if (!value) return '—';
     const date = value instanceof Date ? value : new Date(value);
     if (!Number.isFinite(date.getTime())) return '—';
-    return date.toLocaleTimeString(locale, { hour12: false });
+    return date.toLocaleDateString(locale || defaultLocale());
+}
+
+export function formatTime(value, locale) {
+    if (!value) return '—';
+    const date = value instanceof Date ? value : new Date(value);
+    if (!Number.isFinite(date.getTime())) return '—';
+    return date.toLocaleTimeString(locale || defaultLocale(), { hour12: false });
 }
 
 export function relativeTime(value, t) {
@@ -67,10 +82,10 @@ export function relativeTime(value, t) {
     const date = new Date(value);
     if (!Number.isFinite(date.getTime())) return '—';
     const diff = Date.now() - date.getTime();
-    if (diff < 60_000) return t?.('common.justNow', null, '刚刚') || '刚刚';
-    if (diff < 3_600_000) return t?.('common.minutesAgo', { n: Math.floor(diff / 60_000) }, `${Math.floor(diff / 60_000)} 分钟前`);
-    if (diff < 86_400_000) return t?.('common.hoursAgo', { n: Math.floor(diff / 3_600_000) }, `${Math.floor(diff / 3_600_000)} 小时前`);
-    if (diff < 30 * 86_400_000) return t?.('common.daysAgo', { n: Math.floor(diff / 86_400_000) }, `${Math.floor(diff / 86_400_000)} 天前`);
+    if (diff < 60_000) return t?.('common.justNow') || '—';
+    if (diff < 3_600_000) return t?.('common.minutesAgo', { n: Math.floor(diff / 60_000) }) || '—';
+    if (diff < 86_400_000) return t?.('common.hoursAgo', { n: Math.floor(diff / 3_600_000) }) || '—';
+    if (diff < 30 * 86_400_000) return t?.('common.daysAgo', { n: Math.floor(diff / 86_400_000) }) || '—';
     return formatDate(value);
 }
 
@@ -85,10 +100,10 @@ export function formatBytes(bytes) {
     return `${size.toFixed(size >= 100 ? 0 : 1)} ${units[index]}`;
 }
 
-export function formatNumber(value, locale = 'zh-CN') {
+export function formatNumber(value, locale) {
     const number = Number(value);
     if (!Number.isFinite(number)) return '—';
-    return number.toLocaleString(locale);
+    return number.toLocaleString(locale || defaultLocale());
 }
 
 export function formatDuration(seconds) {

@@ -10,7 +10,8 @@ import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { IconChevronDown, IconChevronUp, IconCopy, IconInbox, IconRefresh } from '@douyinfe/semi-icons';
 import { useT } from '../lib/i18n';
-import { SEVERITY_LABEL, SEVERITY_ORDER, severityColor, statusColor } from '../lib/format';
+import { lookup } from '../lib/i18n-lookup';
+import { SEVERITY_ORDER, severityColor, statusColor, severityLabel } from '../lib/format';
 import { errorMessage } from '../lib/http';
 
 const { Title, Text, Paragraph } = Typography;
@@ -23,8 +24,8 @@ export function toastWarning(content) {
     Toast.warning({ content, duration: 3 });
 }
 
-export function toastError(error, fallback = '操作失败') {
-    Toast.error({ content: errorMessage(error, fallback), duration: 4 });
+export function toastError(error, fallback) {
+    Toast.error({ content: errorMessage(error, fallback ?? lookup('common.operationFailed')), duration: 4 });
 }
 
 export function PageHeader({ title, description, extra, children }) {
@@ -114,7 +115,7 @@ export function DataTable({
                     <div className="cs-table-toolbar-main">{toolbar}</div>
                     {onRefresh && (
                         <Button icon={<IconRefresh />} theme="borderless" onClick={onRefresh} loading={loading}>
-                            {t('common.refresh', null, '刷新')}
+                            {t('common.refresh')}
                         </Button>
                     )}
                 </div>
@@ -127,7 +128,7 @@ export function DataTable({
                     loading={loading}
                     pagination={mergedPagination}
                     size={size}
-                    empty={<Empty image={<IconInbox size="extra-large" />} title={emptyText || t('common.noData', null, '暂无数据')} description={null} className="cs-table-empty" />}
+                    empty={<Empty image={<IconInbox size="extra-large" />} title={emptyText || t('common.noData')} description={null} className="cs-table-empty" />}
                     {...rest}
                 />
             </div>
@@ -145,19 +146,20 @@ export function ErrorBanner({ error, onRetry }) {
             closeIcon={null}
             className="cs-error-banner"
             description={<Space wrap>
-                <span>{errorMessage(error, t('common.loadFailed', null, '加载失败'))}</span>
-                {onRetry && <Button size="small" onClick={onRetry}>{t('common.refresh', null, '刷新')}</Button>}
+                <span>{errorMessage(error, t('common.loadFailed'))}</span>
+                {onRetry && <Button size="small" onClick={onRetry}>{t('common.refresh')}</Button>}
             </Space>}
         />
     );
 }
 
 export function SeverityTag({ severity, size = 'small' }) {
+    const t = useT();
     const key = String(severity || '').toLowerCase();
     return (
         <Tag size={size} color={severityColor(key)} shape="circle" className="cs-severity-tag"
             data-severity={SEVERITY_ORDER.includes(key) ? key : undefined}>
-            {SEVERITY_LABEL[key] || severity || '—'}
+            {key ? severityLabel(key, t) : (severity || '—')}
         </Tag>
     );
 }
@@ -174,13 +176,13 @@ export function CopyButton({ text, label, size = 'default', theme = 'borderless'
             size={size}
             theme={theme}
             icon={<IconCopy />}
-            aria-label={label || t('common.copy', null, '复制')}
+            aria-label={label || t('common.copy')}
             onClick={async () => {
                 try {
                     await navigator.clipboard.writeText(String(text ?? ''));
-                    toastSuccess(t('common.copied', null, '已复制'));
+                    toastSuccess(t('common.copied'));
                 } catch (error) {
-                    toastError(error, t('common.copyFailed', null, '复制失败'));
+                    toastError(error, t('common.copyFailed'));
                 }
             }}
         >
@@ -214,7 +216,7 @@ export function JsonViewer({ value, collapsed = false, title }) {
                 <Space spacing={4}>
                     <CopyButton text={text} />
                     <Button theme="borderless" size="small" icon={open ? <IconChevronUp /> : <IconChevronDown />}
-                        aria-expanded={open} aria-label={t(open ? 'common.collapse' : 'common.expand', null, open ? '收起' : '展开')}
+                        aria-expanded={open} aria-label={t(open ? 'common.collapse' : 'common.expand')}
                         onClick={() => setOpen(current => !current)} />
                 </Space>
             </div>
@@ -232,15 +234,21 @@ export function KeyValueList({ items, columns = 2 }) {
     );
 }
 
-export function confirmAction({ title, content, okText, cancelText = '取消', danger = true, onOk }) {
+export function confirmAction({ title, content, okText, cancelText, danger = true, onOk }) {
+    const t = useTOutside();
     Modal.confirm({
         title,
         content,
-        okText: okText || '确定',
-        cancelText,
+        okText: okText || t('common.ok'),
+        cancelText: cancelText || t('common.cancel'),
         okButtonProps: danger ? { type: 'danger' } : undefined,
         onOk
     });
+}
+
+function useTOutside() {
+    // confirmAction вызывается вне рендера — используем ленивый lookup
+    return key => lookup(key);
 }
 
 export function useConfirmDelete() {
@@ -322,7 +330,7 @@ export function Drawer({
         <>
             {onCancel && (
                 <Button type="tertiary" onClick={onCancel} {...cancelButtonProps}>
-                    {cancelText || t('common.cancel', null, '取消')}
+                    {cancelText || t('common.cancel')}
                 </Button>
             )}
             <Button
@@ -335,7 +343,7 @@ export function Drawer({
                 form={formId}
                 htmlType={formId ? 'submit' : 'button'}
             >
-                {okText || t('common.ok', null, '确定')}
+                {okText || t('common.ok')}
             </Button>
         </>
     ) : footer;
