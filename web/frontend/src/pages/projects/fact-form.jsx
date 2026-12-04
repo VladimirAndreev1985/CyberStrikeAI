@@ -25,7 +25,7 @@ const EMPTY = {
 export default function FactFormModal({ visible, projectId, factKey, onCancel, onSaved }) {
     const t = useT();
     const [form, setForm] = useState(EMPTY);
-    const [categoryOptions, setCategoryOptions] = useState(FACT_CATEGORIES);
+    const [categoryOptions, setCategoryOptions] = useState([]);
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
     const [factId, setFactId] = useState('');
@@ -34,8 +34,9 @@ export default function FactFormModal({ visible, projectId, factKey, onCancel, o
 
     useEffect(() => {
         if (!visible) return;
+        const baseCategories = FACT_CATEGORIES.map(item => ({ value: item.value, label: t(item.labelKey) }));
         setForm(EMPTY);
-        setCategoryOptions(FACT_CATEGORIES);
+        setCategoryOptions(baseCategories);
         setFactId('');
         setLoading(false);
         setSaving(false);
@@ -47,7 +48,7 @@ export default function FactFormModal({ visible, projectId, factKey, onCancel, o
                 if (cancelled || !fact) return;
                 const category = fact.category || 'note';
                 if (!FACT_CATEGORIES.some(item => item.value === category)) {
-                    setCategoryOptions([...FACT_CATEGORIES, { value: category, label: `${category}（自定义）` }]);
+                    setCategoryOptions([...baseCategories, { value: category, label: t('projects.customCategoryOption', { value: category }) }]);
                 }
                 setFactId(fact.id || '');
                 setForm({
@@ -167,7 +168,7 @@ export default function FactFormModal({ visible, projectId, factKey, onCancel, o
                     <Text strong size="small">{t('projects.confidence', null, '置信度')}</Text>
                     <Select
                         value={form.confidence}
-                        optionList={CONFIDENCE_OPTIONS}
+                        optionList={CONFIDENCE_OPTIONS.map(item => ({ value: item.value, label: t(item.labelKey) }))}
                         onChange={value => update({ confidence: value })}
                         style={{ width: '100%' }}
                     />
@@ -198,7 +199,7 @@ export default function FactFormModal({ visible, projectId, factKey, onCancel, o
                 <TextArea
                     value={form.body}
                     rows={10}
-                    placeholder={'## 验证步骤\n1. …\n\n```http\nGET /path HTTP/1.1\n```'}
+                    placeholder={t('projects.factBodyPlaceholder')}
                     onChange={value => update({ body: value })}
                 />
                 <Text type="tertiary" size="small">
@@ -215,8 +216,8 @@ export default function FactFormModal({ visible, projectId, factKey, onCancel, o
                     onChange={value => update({ links_text: value })}
                 />
                 <Text type="tertiary" size="small">
-                    {t('projects.factLinksHint', null, '每行一条：type: source_fact_key（来源 → 当前事实）。')}
-                    {' '}常用 type：{linksHint}。
+                    {t('projects.factLinksHint')}
+                    {' '}{t('projects.factLinksCommonTypes', { types: linksHint })}
                 </Text>
             </div>
 

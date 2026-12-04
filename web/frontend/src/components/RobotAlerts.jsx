@@ -59,7 +59,7 @@ export default function RobotAlerts() {
             <Space>{t('vulnerabilityPage.alertMinimum')}
                 <Select value={subscription.min_severity} disabled={busy} aria-label={t('vulnerabilityPage.alertMinimum')}
                     optionList={['critical','high','medium','low','info'].map(value => ({
-                        value, label: t('dashboard.severity' + value[0].toUpperCase() + value.slice(1), null, value)
+                        value, label: t('dashboard.severity' + value[0].toUpperCase() + value.slice(1))
                     }))} onChange={min_severity => update({ min_severity })} />
             </Space>
             {!alerts.data.delivery_ready && <Typography.Text type="tertiary">{t('vulnerabilityPage.alertNoBinding')}</Typography.Text>}
@@ -67,16 +67,16 @@ export default function RobotAlerts() {
         {(bindings.data?.bindings || []).map(binding => <Space key={binding.id} wrap>
             <Typography.Text>{binding.platform} · {binding.external_user_hint}</Typography.Text>
             <Tag size="small" color={binding.alerts_only ? 'amber' : 'blue'}>
-                {binding.alerts_only ? '仅接收提醒' : '完整权限'}
+                {binding.alerts_only ? t('robotAlerts.alertsOnlyTag') : t('robotAlerts.fullAccessTag')}
             </Tag>
             <Button size="small" onClick={() => unbind(binding)}>{t('robotAlerts.unbind')}</Button>
         </Space>)}
         <Space wrap>
             <Button disabled={busy} onClick={() => issueCode(true)}>
-                {t('vulnerabilityPage.alertBindAction', null, '绑定接收账号')}
+                {t('vulnerabilityPage.alertBindAction')}
             </Button>
             <Button type="primary" disabled={busy} onClick={() => issueCode(false)}>
-                绑定机器人账号
+                {t('robotAlerts.bindRobot')}
             </Button>
         </Space>
         {code && <div>
@@ -84,7 +84,7 @@ export default function RobotAlerts() {
             <Space wrap>
                 <CopyButton text={code.code} />
                 <Tag size="small" color={code.alertsOnly ? 'amber' : 'blue'}>
-                    {code.alertsOnly ? '仅接收漏洞提醒' : '继承当前用户 RBAC 权限'}
+                    {code.alertsOnly ? t('robotAlerts.alertsOnlyDesc') : t('robotAlerts.inheritRbac')}
                 </Tag>
             </Space>
             <div>

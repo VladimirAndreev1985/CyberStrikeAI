@@ -11,7 +11,7 @@ const { Text } = Typography;
 const SCOPE_EXAMPLE = {
     targets: ['https://example.com'],
     exclude: ['*.cdn.example.com'],
-    notes: '仅授权 Web 应用层测试'
+    notes: 'webapp-only'
 };
 
 function readScopeObject(raw) {
@@ -178,7 +178,7 @@ export default function SettingsPanel({ project, canWrite, canDelete, onChanged,
                     <Select
                         value={form.status}
                         disabled={!canWrite}
-                        optionList={PROJECT_STATUS}
+                        optionList={PROJECT_STATUS.map(item => ({ value: item.value, label: t(item.labelKey) }))}
                         onChange={value => update({ status: value })}
                         style={{ width: '100%' }}
                     />

@@ -4,46 +4,66 @@
  */
 
 export const FACT_CATEGORIES = [
-    { value: 'target', label: 'target（目标）' },
-    { value: 'auth', label: 'auth（认证）' },
-    { value: 'infra', label: 'infra（基础设施）' },
-    { value: 'business', label: 'business（业务）' },
-    { value: 'finding', label: 'finding（发现）' },
-    { value: 'chain', label: 'chain（攻击链）' },
-    { value: 'exploit', label: 'exploit（利用）' },
-    { value: 'poc', label: 'poc（POC）' },
-    { value: 'note', label: 'note（备注）' }
+    { value: 'target', labelKey: 'projects.factCategoryTarget' },
+    { value: 'auth', labelKey: 'projects.factCategoryAuth' },
+    { value: 'infra', labelKey: 'projects.factCategoryInfra' },
+    { value: 'business', labelKey: 'projects.factCategoryBusiness' },
+    { value: 'finding', labelKey: 'projects.factCategoryFinding' },
+    { value: 'chain', labelKey: 'projects.factCategoryChain' },
+    { value: 'exploit', labelKey: 'projects.factCategoryExploit' },
+    { value: 'poc', labelKey: 'projects.factCategoryPoc' },
+    { value: 'note', labelKey: 'projects.factCategoryNote' }
 ];
 
-export const CATEGORY_LABEL = {
-    target: '目标',
-    auth: '认证',
-    infra: '基础设施',
-    business: '业务',
-    finding: '发现',
-    chain: '攻击链',
-    exploit: '利用',
-    poc: 'POC',
-    note: '备注',
-    vuln: '漏洞',
-    missing: '缺失'
+export const CATEGORY_LABEL_KEYS = {
+    target: 'projects.factCategoryTarget',
+    auth: 'projects.factCategoryAuth',
+    infra: 'projects.factCategoryInfra',
+    business: 'projects.factCategoryBusiness',
+    finding: 'projects.factCategoryFinding',
+    chain: 'projects.factCategoryChain',
+    exploit: 'projects.factCategoryExploit',
+    poc: 'projects.factCategoryPoc',
+    note: 'projects.factCategoryNote',
+    vuln: 'projects.graphNodeTypes.vulnerability',
+    missing: 'projects.graphNodeTypes.missing'
 };
+
+/** 按 category key 取本地化标签（ru 下使用 projects.factCategory*）。 */
+export function categoryLabel(key, t) {
+    const k = String(key || '').toLowerCase();
+    const labelKey = CATEGORY_LABEL_KEYS[k];
+    return labelKey ? t(labelKey) : (key || '—');
+}
 
 export const CONFIDENCE_OPTIONS = [
-    { value: 'tentative', label: '待确认' },
-    { value: 'confirmed', label: '已确认' },
-    { value: 'deprecated', label: '已废弃' }
+    { value: 'tentative', labelKey: 'projects.confidenceTentative' },
+    { value: 'confirmed', labelKey: 'projects.confidenceConfirmed' },
+    { value: 'deprecated', labelKey: 'projects.confidenceDeprecated' }
 ];
 
-export const CONFIDENCE_META = {
-    confirmed: { label: '已确认', color: 'green' },
-    tentative: { label: '待确认', color: 'amber' },
-    deprecated: { label: '已废弃', color: 'grey' }
+export const CONFIDENCE_COLOR = {
+    confirmed: 'green',
+    tentative: 'amber',
+    deprecated: 'grey'
 };
 
+/** 按 confidence key 取本地化标签与颜色。 */
+export function confidenceMeta(value, t) {
+    const key = String(value || '').toLowerCase();
+    const map = {
+        confirmed: { labelKey: 'projects.confidenceConfirmed' },
+        tentative: { labelKey: 'projects.confidenceTentative' },
+        deprecated: { labelKey: 'projects.confidenceDeprecated' }
+    };
+    const found = map[key];
+    if (!found) return { label: value || '—', color: 'grey' };
+    return { label: t(found.labelKey), color: CONFIDENCE_COLOR[key] || 'grey' };
+}
+
 export const PROJECT_STATUS = [
-    { value: 'active', label: '进行中' },
-    { value: 'archived', label: '已归档' }
+    { value: 'active', labelKey: 'projects.statusActive' },
+    { value: 'archived', labelKey: 'projects.statusArchived' }
 ];
 
 /** 图谱节点配色：与后端 GraphNodeType 对齐。 */
@@ -60,18 +80,25 @@ export const NODE_COLORS = {
     missing: '#94a3b8'
 };
 
-export const NODE_TYPE_LABEL = {
-    target: 'TARGET · 目标',
-    auth: 'AUTH · 认证',
-    infra: 'INFRA · 基础设施',
-    finding: 'FINDING · 发现',
-    chain: 'CHAIN · 攻击链',
-    exploit: 'EXPLOIT · 利用',
-    poc: 'POC · 验证',
-    vulnerability: 'VULN · 漏洞',
-    note: 'NOTE · 备注',
-    missing: 'MISSING · 缺失'
+export const NODE_TYPE_KEYS = {
+    target: 'projects.graphNodeTypes.target',
+    auth: 'projects.graphNodeTypes.auth',
+    infra: 'projects.graphNodeTypes.infra',
+    finding: 'projects.graphNodeTypes.finding',
+    chain: 'projects.graphNodeTypes.chain',
+    exploit: 'projects.graphNodeTypes.exploit',
+    poc: 'projects.graphNodeTypes.poc',
+    vulnerability: 'projects.graphNodeTypes.vulnerability',
+    note: 'projects.graphNodeTypes.note',
+    missing: 'projects.graphNodeTypes.missing'
 };
+
+/** 按 node type key 取本地化标签。 */
+export function nodeTypeLabel(key, t) {
+    const k = String(key || '').toLowerCase();
+    const labelKey = NODE_TYPE_KEYS[k];
+    return labelKey ? t(labelKey) : (key || '—');
+}
 
 export const EDGE_TYPE_HINTS = ['discovered_on', 'depends_on', 'leads_to', 'enables', 'exploits'];
 
@@ -79,8 +106,8 @@ export const EDGE_TYPE_HINTS = ['discovered_on', 'depends_on', 'leads_to', 'enab
  * ApiError 的 message 可能是对象（工作流包等接口返回 {error:{code,message}}）。
  * 统一压成可展示字符串，避免把对象塞进 Banner/Toast。
  */
-export function errText(error, fallback = '操作失败') {
-    if (!error) return fallback;
+export function errText(error, fallback) {
+    if (!error) return fallback ?? '';
     if (typeof error === 'string') return error;
     const payload = error.payload;
     if (payload && typeof payload === 'object') {
@@ -94,13 +121,13 @@ export function errText(error, fallback = '操作失败') {
         if (typeof payload.message === 'string' && payload.message) return payload.message;
     }
     if (typeof error.message === 'string' && error.message && error.message !== '[object Object]') return error.message;
-    return fallback;
+    return fallback ?? '';
 }
 
 /** ErrorBanner 只接受带 message 的错误对象。 */
-export function errorProp(error, fallback = '加载失败') {
+export function errorProp(error, fallback) {
     if (!error) return null;
-    return { message: errText(error, fallback) };
+    return { message: errText(error, fallback) || '—' };
 }
 
 export function factKeyOf(record) {

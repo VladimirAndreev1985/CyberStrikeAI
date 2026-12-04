@@ -584,6 +584,21 @@
   },
   "projects": {
     "title": "Проекты",
+    "factCategoryTarget": "target (цель)",
+    "factCategoryAuth": "auth (аутентификация)",
+    "factCategoryInfra": "infra (инфраструктура)",
+    "factCategoryBusiness": "business (бизнес)",
+    "factCategoryFinding": "finding (находка)",
+    "factCategoryChain": "chain (цепочка атаки)",
+    "factCategoryExploit": "exploit (эксплуатация)",
+    "factCategoryPoc": "poc (POC)",
+    "factCategoryNote": "note (заметка)",
+    "graphViewCanvas": "Свободный холст",
+    "graphProjectFindings": "Находки проекта",
+    "graphCloseDetails": "Закрыть сведения",
+    "factBodyPlaceholder": "## Шаги проверки\n1. …\n\n```http\nGET /path HTTP/1.1\n```",
+    "factLinksCommonTypes": "Частые типы: {{types}}.",
+    "viewConversation": "Диалог",
     "showArchived": "Показывать архив",
     "newProjectCta": "+ Новый проект",
     "projectList": "Список проектов",
@@ -904,6 +919,11 @@
     "lessonsInject": "Добавлять накопленные уроки в контекст"
   },
   "chat": {
+    "planTaskPending": "Ожидает",
+    "planTaskInProgress": "В работе",
+    "planTaskCompleted": "Завершено",
+    "planTaskBlocked": "Заблокировано",
+    "planTaskDeleted": "Удалено",
     "chooseWorkspace": "Выберите рабочую область диалога",
     "reasoningOverrideBlocked": "Этот канал использует уровень рассуждения из системных настроек.",
     "defaultWorkspace": "Рабочая область по умолчанию",
@@ -4451,7 +4471,12 @@
   "robotAlerts": {
     "unbind": "Отвязать аккаунт",
     "instructions": "Отправьте «bind {{code}}» боту для получения уведомлений.",
-    "expires": "Действует до {{time}}"
+    "expires": "Действует до {{time}}",
+    "alertsOnlyTag": "Только уведомления",
+    "fullAccessTag": "Полный доступ",
+    "bindRobot": "Привязать аккаунт бота",
+    "alertsOnlyDesc": "Только уведомления об уязвимостях",
+    "inheritRbac": "Наследует RBAC-права текущего пользователя"
   },
   "contextMenu": {
     "viewAttackChain": "Открыть цепочку атаки",
