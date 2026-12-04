@@ -1,34 +1,57 @@
 /** 工作流页私有工具：图解析、节点字典、运行状态、工作流包错误码映射。 */
+import { lookup } from '../../lib/i18n-lookup';
 
 export const NODE_TYPES = [
-    { value: 'start', label: '开始' },
-    { value: 'tool', label: '工具' },
-    { value: 'agent', label: 'Agent' },
-    { value: 'condition', label: '条件' },
-    { value: 'hitl', label: '审批' },
-    { value: 'output', label: '输出' },
-    { value: 'end', label: '结束' }
+    { value: 'start', labelKey: 'workflows.nodes.start' },
+    { value: 'tool', labelKey: 'workflows.nodes.tool' },
+    { value: 'agent', labelKey: 'workflows.nodes.agent' },
+    { value: 'condition', labelKey: 'workflows.nodes.condition' },
+    { value: 'hitl', labelKey: 'workflows.nodes.hitl' },
+    { value: 'output', labelKey: 'workflows.nodes.output' },
+    { value: 'end', labelKey: 'workflows.nodes.end' }
 ];
 
-export const NODE_TYPE_LABEL = Object.fromEntries(NODE_TYPES.map(item => [item.value, item.label]));
+export const NODE_TYPE_KEYS = Object.fromEntries(NODE_TYPES.map(item => [item.value, item.labelKey]));
+
+/** 按节点类型取本地化标签。 */
+export function nodeTypeLabel(type, t) {
+    const labelKey = NODE_TYPE_KEYS[String(type || '')];
+    return labelKey ? (t || lookup)(labelKey) : (type || '—');
+}
 
 export const RUN_STATUS = {
-    running: { label: '执行中', color: 'blue' },
-    awaiting_hitl: { label: '等待审批', color: 'amber' },
-    completed: { label: '已完成', color: 'green' },
-    failed: { label: '失败', color: 'red' },
-    cancelled: { label: '已取消', color: 'grey' },
-    pending: { label: '待执行', color: 'amber' }
+    running: { labelKey: 'workflows.runStatus.running', color: 'blue' },
+    awaiting_hitl: { labelKey: 'workflows.runStatus.awaitingHitl', color: 'amber' },
+    completed: { labelKey: 'workflows.runStatus.completed', color: 'green' },
+    failed: { labelKey: 'workflows.runStatus.failed', color: 'red' },
+    cancelled: { labelKey: 'workflows.runStatus.cancelled', color: 'grey' },
+    pending: { labelKey: 'workflows.runStatus.pending', color: 'amber' }
 };
+
+/** 按运行状态取本地化标签与颜色。 */
+export function runStatusMeta(status, t) {
+    const found = RUN_STATUS[String(status || '').toLowerCase()];
+    if (!found) return { label: status || '—', color: 'grey' };
+    return { label: (t || lookup)(found.labelKey), color: found.color };
+}
 
 export const GRAPH_TEMPLATE = {
     nodes: [
-        { id: 'start', type: 'start', label: '开始', position: { x: 80, y: 140 }, config: {} },
-        { id: 'out', type: 'output', label: '输出', position: { x: 380, y: 140 }, config: { output_key: 'result' } }
+        { id: 'start', type: 'start', labelKey: 'workflows.nodes.start', position: { x: 80, y: 140 }, config: {} },
+        { id: 'out', type: 'output', labelKey: 'workflows.nodes.output', position: { x: 380, y: 140 }, config: { output_key: 'result' } }
     ],
     edges: [{ id: 'e1', source: 'start', target: 'out', label: '' }],
     config: {}
 };
+
+/** 用当前语言填充模板节点 label（仅用于新建工作流的默认画布）。 */
+export function graphTemplate(t) {
+    const translate = t || lookup;
+    return {
+        ...GRAPH_TEMPLATE,
+        nodes: GRAPH_TEMPLATE.nodes.map(node => ({ ...node, label: translate(node.labelKey) }))
+    };
+}
 
 export const PACKAGE_ERROR_KEYS = {
     WFPKG_FILE_REQUIRED: 'workflows.package.errors.fileRequired',
@@ -53,11 +76,19 @@ export const PACKAGE_ERROR_KEYS = {
 };
 
 export const PACKAGE_ACTIONS = {
-    create: { label: '创建导入', hint: '导入后会创建一个新的本地工作流。' },
-    keep_existing: { label: '保留本地版本', hint: '不修改当前本地工作流；导入记录会保留。' },
-    overwrite: { label: '覆盖本地版本', hint: '替换名称、描述、图定义和启用状态；需要再次确认。' },
-    rename: { label: '另存为新 ID', hint: '保留当前本地工作流，并以新的 ID 创建副本。' }
+    create: { labelKey: 'workflows.package.resolution.createTitle', hintKey: 'workflows.package.resolution.createHint' },
+    keep_existing: { labelKey: 'workflows.package.resolution.keepExisting', hintKey: 'workflows.package.resolution.keepExistingHint' },
+    overwrite: { labelKey: 'workflows.package.resolution.overwrite', hintKey: 'workflows.package.resolution.overwriteHint' },
+    rename: { labelKey: 'workflows.package.resolution.rename', hintKey: 'workflows.package.resolution.renameHint' }
 };
+
+/** 按冲突动作取本地化 label/hint。 */
+export function packageActionMeta(action, t) {
+    const found = PACKAGE_ACTIONS[action];
+    if (!found) return null;
+    const translate = t || lookup;
+    return { label: translate(found.labelKey), hint: translate(found.hintKey) };
+}
 
 export const CONFLICT_ACTIONS = {
     none: ['create'],
@@ -69,11 +100,12 @@ export function allowedActions(conflictState) {
     return (CONFLICT_ACTIONS[conflictState] || []).slice();
 }
 
-export function parseGraph(raw) {
-    if (!raw || !String(raw).trim()) return { graph: null, error: '图定义不能为空' };
+export function parseGraph(raw, t) {
+    const translate = t || lookup;
+    if (!raw || !String(raw).trim()) return { graph: null, error: translate('workflows.graphEmpty') };
     try {
         const parsed = JSON.parse(raw);
-        if (!parsed || typeof parsed !== 'object') return { graph: null, error: '图定义必须是 JSON 对象' };
+        if (!parsed || typeof parsed !== 'object') return { graph: null, error: translate('workflows.graphMustBeObject') };
         return {
             graph: {
                 nodes: Array.isArray(parsed.nodes) ? parsed.nodes : [],
@@ -83,7 +115,7 @@ export function parseGraph(raw) {
             error: null
         };
     } catch (error) {
-        return { graph: null, error: error.message || 'JSON 解析失败' };
+        return { graph: null, error: error.message || translate('workflows.jsonParseFailed') };
     }
 }
 
@@ -100,8 +132,8 @@ export function shortHash(value, size = 12) {
     return body.length > size ? `${body.slice(0, size)}…` : body;
 }
 
-export function errText(error, fallback = '操作失败') {
-    if (!error) return fallback;
+export function errText(error, fallback) {
+    if (!error) return fallback ?? '';
     if (typeof error === 'string') return error;
     const payload = error.payload;
     if (payload && typeof payload === 'object') {
@@ -115,12 +147,12 @@ export function errText(error, fallback = '操作失败') {
         if (typeof payload.message === 'string' && payload.message) return payload.message;
     }
     if (typeof error.message === 'string' && error.message && error.message !== '[object Object]') return error.message;
-    return fallback;
+    return fallback ?? '';
 }
 
-export function errorProp(error, fallback = '加载失败') {
+export function errorProp(error, fallback) {
     if (!error) return null;
-    return { message: errText(error, fallback) };
+    return { message: errText(error, fallback) || '—' };
 }
 
 export function packageErrorCode(error) {
@@ -131,12 +163,13 @@ export function packageErrorCode(error) {
 
 /** 工作流包接口用 {error:{code,message}}，优先按 code 取本地化提示。 */
 export function packageErrorText(error, t) {
+    const translate = t || lookup;
     const code = packageErrorCode(error);
     if (code && PACKAGE_ERROR_KEYS[code]) {
-        const text = t?.(PACKAGE_ERROR_KEYS[code], null, '');
-        if (text) return text;
+        const text = translate(PACKAGE_ERROR_KEYS[code]);
+        if (text && text !== PACKAGE_ERROR_KEYS[code]) return text;
     }
-    return errText(error, '操作未完成，请稍后重试。');
+    return errText(error, translate('common.operationFailed'));
 }
 
 export function createIdempotencyKey() {

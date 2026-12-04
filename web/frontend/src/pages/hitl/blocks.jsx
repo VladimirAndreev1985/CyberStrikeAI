@@ -2,7 +2,8 @@
 import { contextBlocks, executionResult } from './utils';
 
 export default function ContextBlocks({ payload }) {
-    const blocks = contextBlocks(payload);
+    const t = useT();
+    const blocks = contextBlocks(payload, t);
     const exec = executionResult(payload);
     if (!blocks.length && !exec) return null;
     return (
@@ -15,7 +16,7 @@ export default function ContextBlocks({ payload }) {
             ))}
             {exec && (
                 <div className={`hitl-context-block ${exec.success ? 'hitl-state-success' : 'hitl-state-failed'}`}>
-                    <span className="hitl-context-label">{`执行结果（${exec.success ? '成功' : '失败'}）`}</span>
+                    <span className="hitl-context-label">{t('hitl.execResultLabel', { result: exec.success ? t('hitl.execSuccess') : t('hitl.execFailed') })}</span>
                     <pre className="hitl-context-text">{exec.text}</pre>
                 </div>
             )}
