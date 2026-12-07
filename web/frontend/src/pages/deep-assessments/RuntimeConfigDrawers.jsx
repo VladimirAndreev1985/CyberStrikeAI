@@ -1,3 +1,5 @@
+import { useT } from '../../lib/i18n';
+import { localized } from '../../lib/i18n-core.js';
 /** 深度测评运行期热调优抽屉与终态原地重开（Reopen / Retarget）抽屉。 */
 import { useEffect, useId, useRef, useState } from 'react';
 import { Button, Form, Spin, Typography } from '@douyinfe/semi-ui';
@@ -7,34 +9,35 @@ import { Drawer, ErrorBanner, toastError, toastSuccess } from '../../components/
 
 const { Text } = Typography;
 
-export const CAPABILITY_POLICY_OPTIONS = [
-    { value: 'shadow', label: 'Shadow 告警引导（默认 · 提示缺项不阻断）' },
-    { value: 'strict', label: 'Strict 强门禁（强制声明收益并阻断不可达前置）' }
-];
+export const getCapabilityPolicyOptions = localized(t => ([
+    { value: 'shadow', label: t("ui.deepAssessments.shadowGuidanceDefaultWarnAboutMissingItems", null, "Shadow 告警引导（默认 · 提示缺项不阻断）") },
+    { value: 'strict', label: t("ui.deepAssessments.strictGateRequireDeclaredGainsAndBlock", null, "Strict 强门禁（强制声明收益并阻断不可达前置）") }
+]));
 
-export const PROXY_MODE_OPTIONS = [
-    { value: 'inherit', label: '继承全局 HTTP 代理设置' },
-    { value: 'direct', label: '强制直连目标（绕过全局代理池）' },
-    { value: 'fixed', label: '任务固定代理节点（http/https/socks5）' },
-    { value: 'pool', label: '任务独立代理池轮换' }
-];
+export const getProxyModeOptions = localized(t => ([
+    { value: 'inherit', label: t("ui.deepAssessments.inheritGlobalHttpProxySettings", null, "继承全局 HTTP 代理设置") },
+    { value: 'direct', label: t("ui.deepAssessments.connectDirectlyToTargetsBypassGlobalProxy", null, "强制直连目标（绕过全局代理池）") },
+    { value: 'fixed', label: t("ui.deepAssessments.fixedTaskProxyHttpHttpsSocks5", null, "任务固定代理节点（http/https/socks5）") },
+    { value: 'pool', label: t("ui.deepAssessments.rotateADedicatedTaskProxyPool", null, "任务独立代理池轮换") }
+]));
 
-export const NO_YIELD_SEVERITY_OPTIONS = [
-    { value: 'medium', label: '中危及以上（medium+）' },
-    { value: 'high', label: '高危及以上（high+）' },
-    { value: 'critical', label: '仅严重级别（critical）' },
-    { value: 'low', label: '低危及以上（low+）' }
-];
+export const getNoYieldSeverityOptions = localized(t => ([
+    { value: 'medium', label: t("ui.deepAssessments.mediumAndAboveMedium", null, "中危及以上（medium+）") },
+    { value: 'high', label: t("ui.deepAssessments.highAndAboveHigh", null, "高危及以上（high+）") },
+    { value: 'critical', label: t("ui.deepAssessments.criticalOnlyCritical", null, "仅严重级别（critical）") },
+    { value: 'low', label: t("ui.deepAssessments.lowAndAboveLow", null, "低危及以上（low+）") }
+]));
 
-export const NOISE_PROFILE_OPTIONS = [
-    { value: '', label: '继承项目设置 / 默认不限速' },
-    { value: 'off', label: '关闭限速提示（off）' },
-    { value: 'quiet', label: '低噪串行（quiet · 2 RPS）' },
-    { value: 'balanced', label: '均衡速率（balanced · 5 RPS）' },
-    { value: 'aggressive', label: '维护窗口高吞吐（aggressive · 20 RPS）' }
-];
+export const getNoiseProfileOptions = localized(t => ([
+    { value: '', label: t("ui.deepAssessments.inheritProjectSettingsUnlimitedByDefault", null, "继承项目设置 / 默认不限速") },
+    { value: 'off', label: t("ui.deepAssessments.disableRateGuidanceOff", null, "关闭限速提示（off）") },
+    { value: 'quiet', label: t("ui.deepAssessments.quietSequentialModeQuiet2Rps", null, "低噪串行（quiet · 2 RPS）") },
+    { value: 'balanced', label: t("ui.deepAssessments.balancedRateBalanced5Rps", null, "均衡速率（balanced · 5 RPS）") },
+    { value: 'aggressive', label: t("ui.deepAssessments.maintenanceWindowHighThroughputAggressive20Rps", null, "维护窗口高吞吐（aggressive · 20 RPS）") }
+]));
 
 export function RuntimeConfigDrawer({ visible, task, onCancel, onSaved }) {
+    const t = useT();
     const formId = useId();
     const formApi = useRef(null);
     const [options, setOptions] = useState(null);
@@ -83,10 +86,10 @@ export function RuntimeConfigDrawer({ visible, task, onCancel, onSaved }) {
                 proxy_mode: pMode,
                 proxy_policy: proxyPolicy
             });
-            toastSuccess('运行配置已热更新');
+            toastSuccess(t("ui.deepAssessments.runtimeConfigurationUpdated", null, "运行配置已热更新"));
             onSaved?.(data?.task);
         } catch (err) {
-            toastError(err, '更新运行配置失败');
+            toastError(err, t("ui.deepAssessments.failedToUpdateRuntimeConfiguration", null, "更新运行配置失败"));
         } finally {
             setSaving(false);
         }
@@ -109,8 +112,8 @@ export function RuntimeConfigDrawer({ visible, task, onCancel, onSaved }) {
     return (
         <Drawer
             visible={visible}
-            title="运行配置热调优"
-            aria-label="运行配置热调优"
+            title={t("ui.deepAssessments.liveRuntimeTuning", null, "运行配置热调优")}
+            aria-label={t("ui.deepAssessments.liveRuntimeTuning", null, "运行配置热调优")}
             onCancel={onCancel}
             width={620}
             closable={!saving}
@@ -118,16 +121,12 @@ export function RuntimeConfigDrawer({ visible, task, onCancel, onSaved }) {
             maskClosable={!saving}
             footer={(
                 <div className="assessment-form-actions">
-                    <Button onClick={onCancel} disabled={saving}>取消</Button>
-                    <Button htmlType="submit" form={formId} theme="solid" type="primary" loading={saving} disabled={saving || loading}>
-                        保存并立即生效
-                    </Button>
+                    <Button onClick={onCancel} disabled={saving}>{t("common.cancel", null, "取消")}</Button>
+                    <Button htmlType="submit" form={formId} theme="solid" type="primary" loading={saving} disabled={saving || loading}>{t("ui.deepAssessments.saveAndApplyImmediately", null, "保存并立即生效")}</Button>
                 </div>
             )}
         >
-            <Text type="tertiary">
-                扩容立即拉起待办意图；缩容或切换模型不中断正在执行的分段，当前分段收尾后平滑切换。
-            </Text>
+            <Text type="tertiary">{t("ui.deepAssessments.increasingCapacityStartsPendingStepsImmediatelyReducing", null, "扩容立即拉起待办意图；缩容或切换模型不中断正在执行的分段，当前分段收尾后平滑切换。")}</Text>
             <ErrorBanner error={error} />
             {loading ? (
                 <div className="assessment-loading"><Spin /></div>
@@ -142,42 +141,42 @@ export function RuntimeConfigDrawer({ visible, task, onCancel, onSaved }) {
                     <div className="assessment-form-grid">
                         <Form.InputNumber
                             field="concurrency"
-                            label="并行 Worker 上限（1–16）"
+                            label={t("ui.deepAssessments.maximumParallelWorkers116", null, "并行 Worker 上限（1–16）")}
                             min={1}
                             max={16}
                             style={{ width: '100%' }}
                         />
                         <Form.Select
                             field="capability_policy"
-                            label="利用能力账本门禁"
-                            optionList={CAPABILITY_POLICY_OPTIONS}
+                            label={t("ui.deepAssessments.capabilityLedgerGate", null, "利用能力账本门禁")}
+                            optionList={getCapabilityPolicyOptions(t)}
                             style={{ width: '100%' }}
                         />
                         <Form.Select
                             field="model"
-                            label="主模型渠道"
-                            optionList={[{ value: '', label: '系统默认' }, ...models]}
+                            label={t("ui.deepAssessments.primaryModelChannel", null, "主模型渠道")}
+                            optionList={[{ value: '', label: t("deepAssessments.default", null, "系统默认") }, ...models]}
                             renderSelectedItem={selectedModelChannelName}
                             style={{ width: '100%' }}
                         />
                         <Form.Select
                             field="fallback_models"
-                            label="安全拒答/配额备用模型链"
+                            label={t("ui.deepAssessments.fallbackModelChainForRefusalsOrQuota04d3b7", null, "安全拒答/配额备用模型链")}
                             multiple
                             optionList={models}
-                            placeholder="可选：主模型风控拒答或配额耗尽时按序切换"
+                            placeholder={t("ui.deepAssessments.optionalTryAlternativesInOrderWhenThe", null, "可选：主模型风控拒答或配额耗尽时按序切换")}
                             style={{ width: '100%' }}
                         />
                         <Form.Select
                             field="noise_profile"
-                            label="任务速率/噪音档位"
-                            optionList={NOISE_PROFILE_OPTIONS}
+                            label={t("ui.deepAssessments.taskRateNoiseProfile", null, "任务速率/噪音档位")}
+                            optionList={getNoiseProfileOptions(t)}
                             style={{ width: '100%' }}
                         />
                         <Form.Select
                             field="proxy_mode"
-                            label="任务专属 HTTP 出口代理"
-                            optionList={PROXY_MODE_OPTIONS}
+                            label={t("ui.deepAssessments.dedicatedTaskHttpProxy", null, "任务专属 HTTP 出口代理")}
+                            optionList={getProxyModeOptions(t)}
                             onChange={val => setProxyMode(val || 'inherit')}
                             style={{ width: '100%' }}
                         />
@@ -185,32 +184,32 @@ export function RuntimeConfigDrawer({ visible, task, onCancel, onSaved }) {
                     {proxyMode === 'fixed' ? (
                         <Form.Input
                             field="proxy_url"
-                            label="固定代理地址"
-                            placeholder="例如 http://127.0.0.1:8080 或 socks5://127.0.0.1:1080"
-                            rules={[{ required: true, message: '请填写代理地址' }]}
+                            label={t("ui.deepAssessments.fixedProxyAddress", null, "固定代理地址")}
+                            placeholder={t("ui.deepAssessments.forExampleHttp127001", null, "例如 http://127.0.0.1:8080 或 socks5://127.0.0.1:1080")}
+                            rules={[{ required: true, message: t("ui.deepAssessments.enterAProxyAddress", null, "请填写代理地址") }]}
                         />
                     ) : null}
                     {proxyMode === 'pool' ? (
                         <Form.TextArea
                             field="proxy_pool"
-                            label="独立代理池列表（每行一个代理端点）"
+                            label={t("ui.deepAssessments.dedicatedProxyPoolOneEndpointPerLine28f123", null, "独立代理池列表（每行一个代理端点）")}
                             rows={3}
                             placeholder={'http://127.0.0.1:8081\nsocks5://127.0.0.1:1080'}
-                            rules={[{ required: true, message: '请至少填写一个代理节点' }]}
+                            rules={[{ required: true, message: t("ui.deepAssessments.enterAtLeastOneProxyEndpoint", null, "请至少填写一个代理节点") }]}
                         />
                     ) : null}
                     <div className="assessment-form-grid">
                         <Form.InputNumber
                             field="no_yield_minutes"
-                            label="无成果止损时长（分钟，0 为关闭）"
+                            label={t("ui.deepAssessments.stopAfterNoResultsMinutes0Disabled", null, "无成果止损时长（分钟，0 为关闭）")}
                             min={0}
                             max={10080}
                             style={{ width: '100%' }}
                         />
                         <Form.Select
                             field="no_yield_min_severity"
-                            label="无成果止损达标最低等级"
-                            optionList={NO_YIELD_SEVERITY_OPTIONS}
+                            label={t("ui.deepAssessments.minimumSeverityToPreventNoResultStopping", null, "无成果止损达标最低等级")}
+                            optionList={getNoYieldSeverityOptions(t)}
                             style={{ width: '100%' }}
                         />
                     </div>
@@ -221,6 +220,7 @@ export function RuntimeConfigDrawer({ visible, task, onCancel, onSaved }) {
 }
 
 export function ReopenAssessmentDrawer({ visible, task, onCancel, onSaved }) {
+    const t = useT();
     const formId = useId();
     const [saving, setSaving] = useState(false);
 
@@ -232,7 +232,7 @@ export function ReopenAssessmentDrawer({ visible, task, onCancel, onSaved }) {
         const stepTitle = String(values.step_title || '').trim();
         const stepInst = String(values.step_instruction || '').trim();
         if (task.status === 'completed' && !appendObj && !appendCrit && !guidance && (!stepTitle || !stepInst)) {
-            toastError(new Error('重开已完成测评请至少填写一项补充目标、验收条件、方向说明或新探索意图'));
+            toastError(new Error(t("ui.deepAssessments.toReopenACompletedAssessmentAddAn", null, "重开已完成测评请至少填写一项补充目标、验收条件、方向说明或新探索意图")));
             return;
         }
         let newStep = undefined;
@@ -255,10 +255,10 @@ export function ReopenAssessmentDrawer({ visible, task, onCancel, onSaved }) {
                 new_step: newStep,
                 auto_start: values.auto_start !== false
             });
-            toastSuccess('已原地重开测评，保留原有图谱与证据');
+            toastSuccess(t("ui.deepAssessments.assessmentReopenedWithExistingGraphAndEvidence", null, "已原地重开测评，保留原有图谱与证据"));
             onSaved?.(data?.task);
         } catch (err) {
-            toastError(err, '重开测评失败');
+            toastError(err, t("ui.deepAssessments.failedToReopenAssessment", null, "重开测评失败"));
         } finally {
             setSaving(false);
         }
@@ -267,8 +267,8 @@ export function ReopenAssessmentDrawer({ visible, task, onCancel, onSaved }) {
     return (
         <Drawer
             visible={visible}
-            title="原地重开并追加探索目标"
-            aria-label="原地重开并追加探索目标"
+            title={t("ui.deepAssessments.reopenAndAddExplorationObjectives", null, "原地重开并追加探索目标")}
+            aria-label={t("ui.deepAssessments.reopenAndAddExplorationObjectives", null, "原地重开并追加探索目标")}
             onCancel={onCancel}
             width={600}
             closable={!saving}
@@ -276,16 +276,12 @@ export function ReopenAssessmentDrawer({ visible, task, onCancel, onSaved }) {
             maskClosable={!saving}
             footer={(
                 <div className="assessment-form-actions">
-                    <Button onClick={onCancel} disabled={saving}>取消</Button>
-                    <Button htmlType="submit" form={formId} theme="solid" type="primary" loading={saving}>
-                        重开测评
-                    </Button>
+                    <Button onClick={onCancel} disabled={saving}>{t("common.cancel", null, "取消")}</Button>
+                    <Button htmlType="submit" form={formId} theme="solid" type="primary" loading={saving}>{t("ui.deepAssessments.reopenAssessment", null, "重开测评")}</Button>
                 </div>
             )}
         >
-            <Text type="tertiary">
-                在完整保留已有探索图谱、冷归档、事实、覆盖账本与 Pi 会话记忆的前提下，追加新验收目标或直接注入新意图继续深挖。
-            </Text>
+            <Text type="tertiary">{t("ui.deepAssessments.addAcceptanceObjectivesOrNewExplorationSteps", null, "在完整保留已有探索图谱、冷归档、事实、覆盖账本与 Pi 会话记忆的前提下，追加新验收目标或直接注入新意图继续深挖。")}</Text>
             <Form
                 id={formId}
                 initValues={{ auto_start: true, step_priority: 50 }}
@@ -294,34 +290,34 @@ export function ReopenAssessmentDrawer({ visible, task, onCancel, onSaved }) {
             >
                 <Form.TextArea
                     field="append_objective"
-                    label="追加目标范围（选填）"
+                    label={t("ui.deepAssessments.additionalObjectiveScopeOptional", null, "追加目标范围（选填）")}
                     rows={2}
-                    placeholder="例如：补充测试新上线的 /api/v2 结算模块与后台多角色越权。"
+                    placeholder={t("ui.deepAssessments.forExampleTestTheNewApiV2", null, "例如：补充测试新上线的 /api/v2 结算模块与后台多角色越权。")}
                 />
                 <Form.TextArea
                     field="append_criteria"
-                    label="追加逐行验收条件（选填）"
+                    label={t("ui.deepAssessments.additionalAcceptanceCriteriaOnePerLineOptional", null, "追加逐行验收条件（选填）")}
                     rows={2}
-                    placeholder="每行一条新增验收要求，将自动加入验收证据矩阵。"
+                    placeholder={t("ui.deepAssessments.oneNewCriterionPerLineAddedTo", null, "每行一条新增验收要求，将自动加入验收证据矩阵。")}
                 />
                 <Form.TextArea
                     field="guidance"
-                    label="给规划器的补充线索（选填）"
+                    label={t("ui.deepAssessments.additionalPlannerGuidanceOptional", null, "给规划器的补充线索（选填）")}
                     rows={2}
-                    placeholder="例如：结合测试凭据库中的 user_a 与 user_b 重点做水平越权对照。"
+                    placeholder={t("ui.deepAssessments.forExampleCompareHorizontalAccessControlUsing", null, "例如：结合测试凭据库中的 user_a 与 user_b 重点做水平越权对照。")}
                 />
                 <Form.Input
                     field="step_title"
-                    label="直接注入优先意图标题（选填）"
-                    placeholder="若填写标题与指令，将直接插入高优待办队列"
+                    label={t("ui.deepAssessments.priorityExplorationStepTitleOptional", null, "直接注入优先意图标题（选填）")}
+                    placeholder={t("ui.deepAssessments.aTitleAndInstructionInsertTheStep", null, "若填写标题与指令，将直接插入高优待办队列")}
                 />
                 <Form.TextArea
                     field="step_instruction"
-                    label="直接注入优先意图具体指令（选填）"
+                    label={t("ui.deepAssessments.priorityExplorationStepInstructionsOptional", null, "直接注入优先意图具体指令（选填）")}
                     rows={2}
-                    placeholder="明确要验证的入口、输入、预期结果与回执要求"
+                    placeholder={t("ui.deepAssessments.specifyTheEntryPointInputExpectedResult", null, "明确要验证的入口、输入、预期结果与回执要求")}
                 />
-                <Form.Switch field="auto_start" label="保存后立即启动执行" />
+                <Form.Switch field="auto_start" label={t("ui.deepAssessments.startExecutionImmediatelyAfterSaving", null, "保存后立即启动执行")} />
             </Form>
         </Drawer>
     );

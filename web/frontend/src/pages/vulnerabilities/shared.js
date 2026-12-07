@@ -3,7 +3,7 @@
  * 枚举取自 internal/database/vulnerability.go（severity / status 注释），
  * 查询参数取自 internal/handler/vulnerability.go 的 parseVulnerabilityListFilter。
  */
-import { SEVERITY_LABEL } from '../../lib/format';
+import { getSeverityLabel } from '../../lib/format';
 
 export const SEVERITY_CODES = ['critical', 'high', 'medium', 'low', 'info'];
 export const STATUS_CODES = ['open', 'confirmed', 'fixed', 'ignored', 'false_positive'];
@@ -53,7 +53,7 @@ const SORT_OPTIONS = [
 export function severityText(t, code) {
     if (!code) return '—';
     const key = SEVERITY_KEYS[code];
-    return key ? t(key, null, SEVERITY_LABEL[code] || code) : String(code);
+    return key ? t(key, null, getSeverityLabel(t)[code] || code) : String(code);
 }
 
 export function statusText(t, code) {

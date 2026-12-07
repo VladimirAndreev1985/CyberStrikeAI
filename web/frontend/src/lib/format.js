@@ -1,3 +1,4 @@
+import { localized, currentLanguage, translate } from './i18n-core.js';
 /** 格式化工具：时间、数字、字节、状态色板。 */
 
 export const SEVERITY_ORDER = ['critical', 'high', 'medium', 'low', 'info'];
@@ -10,13 +11,13 @@ export const SEVERITY_COLOR = {
     info: 'grey'
 };
 
-export const SEVERITY_LABEL = {
-    critical: '严重',
-    high: '高危',
-    medium: '中危',
-    low: '低危',
-    info: '信息'
-};
+export const getSeverityLabel = localized(t => ({
+    critical: t("c2.events.critical", null, "严重"),
+    high: t("assets.riskHigh", null, "高危"),
+    medium: t("assets.riskMedium", null, "中危"),
+    low: t("assets.riskLow", null, "低危"),
+    info: t("c2.events.info", null, "信息")
+}));
 
 export const STATUS_COLOR = {
     running: 'blue',
@@ -41,21 +42,21 @@ export const STATUS_COLOR = {
     archived: 'grey'
 };
 
-export function formatDateTime(value, locale = 'zh-CN') {
+export function formatDateTime(value, locale = currentLanguage()) {
     if (!value) return '—';
     const date = value instanceof Date ? value : new Date(value);
     if (!Number.isFinite(date.getTime())) return '—';
     return date.toLocaleString(locale, { hour12: false });
 }
 
-export function formatDate(value, locale = 'zh-CN') {
+export function formatDate(value, locale = currentLanguage()) {
     if (!value) return '—';
     const date = value instanceof Date ? value : new Date(value);
     if (!Number.isFinite(date.getTime())) return '—';
     return date.toLocaleDateString(locale);
 }
 
-export function formatTime(value, locale = 'zh-CN') {
+export function formatTime(value, locale = currentLanguage()) {
     if (!value) return '—';
     const date = value instanceof Date ? value : new Date(value);
     if (!Number.isFinite(date.getTime())) return '—';
@@ -67,7 +68,7 @@ export function relativeTime(value, t) {
     const date = new Date(value);
     if (!Number.isFinite(date.getTime())) return '—';
     const diff = Date.now() - date.getTime();
-    if (diff < 60_000) return t?.('common.justNow', null, '刚刚') || '刚刚';
+    if (diff < 60_000) return t?.('common.justNow', null, '刚刚') || translate("common.justNow", null, "刚刚");
     if (diff < 3_600_000) return t?.('common.minutesAgo', { n: Math.floor(diff / 60_000) }, `${Math.floor(diff / 60_000)} 分钟前`);
     if (diff < 86_400_000) return t?.('common.hoursAgo', { n: Math.floor(diff / 3_600_000) }, `${Math.floor(diff / 3_600_000)} 小时前`);
     if (diff < 30 * 86_400_000) return t?.('common.daysAgo', { n: Math.floor(diff / 86_400_000) }, `${Math.floor(diff / 86_400_000)} 天前`);
@@ -85,7 +86,7 @@ export function formatBytes(bytes) {
     return `${size.toFixed(size >= 100 ? 0 : 1)} ${units[index]}`;
 }
 
-export function formatNumber(value, locale = 'zh-CN') {
+export function formatNumber(value, locale = currentLanguage()) {
     const number = Number(value);
     if (!Number.isFinite(number)) return '—';
     return number.toLocaleString(locale);

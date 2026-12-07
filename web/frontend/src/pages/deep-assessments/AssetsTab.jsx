@@ -41,7 +41,7 @@ function AssetPicker({ visible, task, onCancel, onSaved }) {
 
     const columns = [
         {
-            title: '资产',
+            title: t("settingsAudit.cat.asset", null, "资产"),
             dataIndex: 'host',
             render: (value, record) => (
                 <div className="assessment-list-name">
@@ -53,13 +53,13 @@ function AssetPicker({ visible, task, onCancel, onSaved }) {
             )
         },
         {
-            title: '项目',
+            title: t("chat.projectFolders", null, "项目"),
             dataIndex: 'project_name',
             width: 160,
             render: value => value || '—'
         },
         {
-            title: '状态',
+            title: t("assets.status", null, "状态"),
             dataIndex: 'status',
             width: 90,
             render: value => value || '—'
@@ -71,10 +71,10 @@ function AssetPicker({ visible, task, onCancel, onSaved }) {
         setSaving(true);
         try {
             await api.post(`/deep-assessments/${task.id}/assets`, { asset_ids: selected });
-            toastSuccess('已关联资产');
+            toastSuccess(t("ui.deepAssessments.assetLinked", null, "已关联资产"));
             onSaved?.();
         } catch (error) {
-            toastError(error, '关联资产失败');
+            toastError(error, t("ui.deepAssessments.failedToLinkAsset", null, "关联资产失败"));
         } finally {
             setSaving(false);
         }
@@ -83,8 +83,8 @@ function AssetPicker({ visible, task, onCancel, onSaved }) {
     return (
         <Drawer
             visible={visible}
-            title="关联共享资产"
-            aria-label="关联共享资产"
+            title={t("ui.deepAssessments.linkSharedAssets", null, "关联共享资产")}
+            aria-label={t("ui.deepAssessments.linkSharedAssets", null, "关联共享资产")}
             onCancel={onCancel}
             width={760}
             closable={!saving}
@@ -92,9 +92,9 @@ function AssetPicker({ visible, task, onCancel, onSaved }) {
             maskClosable={!saving}
             footer={(
                 <div className="assessment-form-actions">
-                    <Button onClick={onCancel} disabled={saving}>取消</Button>
+                    <Button onClick={onCancel} disabled={saving}>{t("common.cancel", null, "取消")}</Button>
                     <Button theme="solid" onClick={submit} loading={saving} disabled={!selected.length || saving}>
-                        {`关联${selected.length ? ` ${selected.length} 项` : ''}`}
+                        {t("ui.deepAssessments.link573cde", { v0: (selected.length ? t("ui.deepAssessments.items", { v0: (selected.length) }, " {{v0}} 项") : '') }, "关联{{v0}}")}
                     </Button>
                 </div>
             )}
@@ -104,11 +104,11 @@ function AssetPicker({ visible, task, onCancel, onSaved }) {
                     prefix={<IconSearch />}
                     value={query}
                     onChange={setQuery}
-                    placeholder="按地址、IP 或域名搜索"
+                    placeholder={t("ui.deepAssessments.searchByAddressIpOrDomain", null, "按地址、IP 或域名搜索")}
                     style={{ width: 280 }}
                     showClear
                 />
-                <Text type="tertiary">仅显示当前账号可读、且与测评同项目的资产。</Text>
+                <Text type="tertiary">{t("ui.deepAssessments.onlyReadableAssetsFromTheAssessmentS", null, "仅显示当前账号可读、且与测评同项目的资产。")}</Text>
             </div>
             <ErrorBanner error={resource.error} onRetry={() => resource.reload()} />
             <DataTable
@@ -121,17 +121,13 @@ function AssetPicker({ visible, task, onCancel, onSaved }) {
                     selectedRowKeys: selected,
                     onChange: keys => setSelected((keys || []).map(String))
                 }}
-                emptyText="没有匹配的资产，可先在资产库登记。"
+                emptyText={t("ui.deepAssessments.noMatchingAssetsAddThemToThe", null, "没有匹配的资产，可先在资产库登记。")}
             />
             <div className="assessment-pager">
                 <Space>
-                    <Button size="small" disabled={page <= 1} onClick={() => setPage(value => Math.max(1, value - 1))}>
-                        上一页
-                    </Button>
-                    <Text type="tertiary">第 {page} 页</Text>
-                    <Button size="small" disabled={!resource.data?.total_pages || page >= resource.data.total_pages} onClick={() => setPage(value => value + 1)}>
-                        下一页
-                    </Button>
+                    <Button size="small" disabled={page <= 1} onClick={() => setPage(value => Math.max(1, value - 1))}>{t("deepAssessments.previous", null, "上一页")}</Button>
+                    <Text type="tertiary">{t("ui.deepAssessments.page", null, "第 ")}{page}{t("ui.deepAssessments.label", null, " 页")}</Text>
+                    <Button size="small" disabled={!resource.data?.total_pages || page >= resource.data.total_pages} onClick={() => setPage(value => value + 1)}>{t("deepAssessments.next", null, "下一页")}</Button>
                 </Space>
             </div>
         </Drawer>
@@ -139,19 +135,20 @@ function AssetPicker({ visible, task, onCancel, onSaved }) {
 }
 
 function LinkedEndpoints({ taskId, assetId }) {
+    const t = useT();
     const resource = useResource(
         () => api.get(`/deep-assessments/${taskId}/assets`, { asset_id: assetId }),
         [taskId, assetId],
         { skip: !assetId }
     );
     const endpoints = resource.data?.endpoints || [];
-    if (resource.loading && !resource.data) return <Text type="tertiary">正在读取端点…</Text>;
+    if (resource.loading && !resource.data) return <Text type="tertiary">{t("ui.deepAssessments.loadingEndpoints", null, "正在读取端点…")}</Text>;
     if (!endpoints.length) {
-        return <Text type="tertiary">这个服务在资产库里还没有端点。任务中发现的路径会写到这里。</Text>;
+        return <Text type="tertiary">{t("ui.deepAssessments.thisServiceHasNoEndpointsInThe", null, "这个服务在资产库里还没有端点。任务中发现的路径会写到这里。")}</Text>;
     }
     return (
         <div>
-            <Text strong>端点</Text>
+            <Text strong>{t("ui.deepAssessments.endpoint", null, "端点")}</Text>
             {endpoints.map(endpoint => (
                 <div key={endpoint.id}><Text>{endpoint.method} {endpoint.path}</Text></div>
             ))}
@@ -188,15 +185,15 @@ export default function AssetsTab({ id, task, observation, reloadToken }) {
     const canWrite = hasPermission(PERM_WRITE);
 
     const metrics = useMemo(() => [
-        { id: 'linked', label: '关联资产', value: linked },
-        { id: 'observed', label: '已有观察证据', value: observed },
-        { id: 'coverage', label: '观察覆盖率', value: `${percent}%`, detail: '只统计当前账号可读的关联资产' },
+        { id: 'linked', label: t("deepAssessments.assets", null, "关联资产"), value: linked },
+        { id: 'observed', label: t("deepAssessments.exploration.coverageObserved", null, "已有观察证据"), value: observed },
+        { id: 'coverage', label: t("ui.deepAssessments.observationCoverage", null, "观察覆盖率"), value: `${percent}%`, detail: t("ui.deepAssessments.onlyReadableLinkedAssetsAreCounted", null, "只统计当前账号可读的关联资产") },
         { id: 'nodes', label: t('deepAssessments.attackSurfaceGraphNodes', null, '攻击面图节点'), value: graph?.nodes?.length ?? 0 }
     ], [t, linked, observed, percent, graph?.nodes?.length]);
 
     const columns = [
         {
-            title: '资产',
+            title: t("settingsAudit.cat.asset", null, "资产"),
             dataIndex: 'host',
             render: (value, record) => (
                 <div className="assessment-list-name">
@@ -206,30 +203,30 @@ export default function AssetsTab({ id, task, observation, reloadToken }) {
             )
         },
         {
-            title: '项目',
+            title: t("chat.projectFolders", null, "项目"),
             dataIndex: 'project_name',
             width: 160,
             render: value => value || '—'
         },
         {
-            title: '端口 / 协议',
+            title: t("ui.deepAssessments.portProtocol", null, "端口 / 协议"),
             width: 130,
             render: (_, record) => [record.port || null, record.protocol || null].filter(Boolean).join(' / ') || '—'
         },
         {
-            title: '状态',
+            title: t("assets.status", null, "状态"),
             dataIndex: 'status',
             width: 100,
             render: value => value ? <Tag size="small">{value}</Tag> : '—'
         },
         {
-            title: '风险',
+            title: t("workflows.ai.resultRisk", null, "风险"),
             dataIndex: 'risk_level',
             width: 90,
             render: value => value || '—'
         },
         {
-            title: '最近发现',
+            title: t("assets.lastSeen", null, "最近发现"),
             dataIndex: 'last_seen_at',
             width: 170,
             render: value => formatDateTime(value)
@@ -241,7 +238,7 @@ export default function AssetsTab({ id, task, observation, reloadToken }) {
             <StatGrid metrics={metrics} columns={4} />
             <SectionCard
                 title={t('deepAssessments.attackSurfaceGraph', null, '攻击面图')}
-                description="与资产库是同一批记录。项目资产和任务中新发现的同范围服务、端点会自动出现。观察覆盖只统计已有事实的资产。"
+                description={t("ui.deepAssessments.theseAreTheSameRecordsAsIn", null, "与资产库是同一批记录。项目资产和任务中新发现的同范围服务、端点会自动出现。观察覆盖只统计已有事实的资产。")}
                 extra={(
                     <Space>
                         <Button
@@ -249,34 +246,32 @@ export default function AssetsTab({ id, task, observation, reloadToken }) {
                             size="small"
                             disabled={!canWrite || task?.archived}
                             onClick={() => setPickerOpen(true)}
-                        >
-                            从资产库补充
-                        </Button>
-                        <Button size="small" onClick={() => resource.reload()} loading={resource.loading}>刷新</Button>
+                        >{t("ui.deepAssessments.addFromAssetLibrary", null, "从资产库补充")}</Button>
+                        <Button size="small" onClick={() => resource.reload()} loading={resource.loading}>{t("common.refresh", null, "刷新")}</Button>
                     </Space>
                 )}
             >
                 <ErrorBanner error={resource.error} onRetry={() => resource.reload()} />
-                <div className="lineage-toolbar" role="group" aria-label="资产视图">
-                    <Button size="small" aria-pressed={display === 'graph'} theme={display === 'graph' ? 'solid' : 'light'} onClick={() => setDisplay('graph')}>关系图</Button>
-                    <Button size="small" aria-pressed={display === 'table'} theme={display === 'table' ? 'solid' : 'light'} onClick={() => setDisplay('table')}>资产明细</Button>
+                <div className="lineage-toolbar" role="group" aria-label={t("ui.deepAssessments.assetView", null, "资产视图")}>
+                    <Button size="small" aria-pressed={display === 'graph'} theme={display === 'graph' ? 'solid' : 'light'} onClick={() => setDisplay('graph')}>{t("ui.deepAssessments.relationshipGraph", null, "关系图")}</Button>
+                    <Button size="small" aria-pressed={display === 'table'} theme={display === 'table' ? 'solid' : 'light'} onClick={() => setDisplay('table')}>{t("ui.deepAssessments.assetDetailsf7c3ef", null, "资产明细")}</Button>
                 </div>
                 {display === 'graph' ? (graph ? <AssetDag key={pageKey} graph={graph} onAsset={setSelected} /> :
-                    resource.loading && <Text type="tertiary">正在读取资产关系…</Text>) : <DataTable
+                    resource.loading && <Text type="tertiary">{t("ui.deepAssessments.loadingAssetRelationships", null, "正在读取资产关系…")}</Text>) : <DataTable
                     columns={columns}
                     dataSource={assets}
                     rowKey="id"
                     loading={resource.loading}
                     pagination={false}
                     onRow={record => ({ onClick: () => setSelected(record), style: { cursor: 'pointer' } })}
-                    emptyText="资产库里还没有纳入本次测评的资产。关联项目后会自动带入该项目的资产。"
+                    emptyText={t("ui.deepAssessments.noAssetsAreIncludedInThisAssessment", null, "资产库里还没有纳入本次测评的资产。关联项目后会自动带入该项目的资产。")}
                 />}
                 <div className="assessment-pager">
                     <Space>
                         <Button size="small" disabled={offset === 0} onClick={() => setOffset(value => Math.max(0, value - 20))}>
                             {t('deepAssessments.previous', null, '上一页')}
                         </Button>
-                        <Text type="tertiary">共 {graph?.total ?? 0} 项</Text>
+                        <Text type="tertiary">{t("ui.deepAssessments.total", null, "共 ")}{graph?.total ?? 0}{t("ui.deepAssessments.items12de8e", null, " 项")}</Text>
                         <Button size="small" disabled={!graph?.has_more} onClick={() => setOffset(value => value + 20)}>
                             {t('deepAssessments.next', null, '下一页')}
                         </Button>
@@ -296,7 +291,7 @@ export default function AssetsTab({ id, task, observation, reloadToken }) {
             <Drawer
                 visible={Boolean(selected)}
                 onCancel={() => setSelected(null)}
-                title="资产详情"
+                title={t("assets.detailTitle", null, "资产详情")}
                 width={560}
                 footer={null}
             >
@@ -305,20 +300,20 @@ export default function AssetsTab({ id, task, observation, reloadToken }) {
                         <KeyValueList
                             columns={2}
                             items={[
-                                { label: '资产', value: selected.host || selected.ip || selected.id },
+                                { label: t("settingsAudit.cat.asset", null, "资产"), value: selected.host || selected.ip || selected.id },
                                 { label: 'ID', value: selected.id },
                                 { label: 'IP', value: selected.ip || '—' },
-                                { label: '域名', value: selected.domain || '—' },
-                                { label: '端口', value: selected.port || '—' },
-                                { label: '协议', value: selected.protocol || '—' },
-                                { label: '项目', value: selected.project_name || '—' },
-                                { label: '状态', value: selected.status || '—' },
-                                { label: '风险', value: selected.risk_level || '—' },
-                                { label: '最近发现', value: formatDateTime(selected.last_seen_at) }
+                                { label: t("assets.domain", null, "域名"), value: selected.domain || '—' },
+                                { label: t("assets.port", null, "端口"), value: selected.port || '—' },
+                                { label: t("assets.protocol", null, "协议"), value: selected.protocol || '—' },
+                                { label: t("chat.projectFolders", null, "项目"), value: selected.project_name || '—' },
+                                { label: t("assets.status", null, "状态"), value: selected.status || '—' },
+                                { label: t("workflows.ai.resultRisk", null, "风险"), value: selected.risk_level || '—' },
+                                { label: t("assets.lastSeen", null, "最近发现"), value: formatDateTime(selected.last_seen_at) }
                             ]}
                         />
                         <LinkedEndpoints taskId={id} assetId={selected.id} />
-                        <JsonViewer title="原始资产记录" value={selected} collapsed />
+                        <JsonViewer title={t("ui.deepAssessments.originalAssetRecord", null, "原始资产记录")} value={selected} collapsed />
                     </div>
                 ) : null}
             </Drawer>

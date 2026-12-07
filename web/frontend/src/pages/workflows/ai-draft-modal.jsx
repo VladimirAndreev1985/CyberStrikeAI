@@ -134,7 +134,7 @@ export default function WorkflowAiModal({ visible, onCancel, onApply }) {
         if (!cap) return '';
         if (cap.tool_name) return `${cap.label} → ${cap.tool_name}`;
         if (Array.isArray(cap.tool_candidates) && cap.tool_candidates.length) {
-            return `${cap.label}（候选：${cap.tool_candidates.join(', ')}）`;
+            return t("ui.workflows.candidates", { v0: (cap.label), v1: (cap.tool_candidates.join(', ')) }, "{{v0}}（候选：{{v1}}）");
         }
         return cap.label || '';
     }).filter(Boolean);

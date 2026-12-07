@@ -1,3 +1,4 @@
+import { translate, localized } from '../../lib/i18n-core.js';
 /**
  * 对话流式事件归约。
  * 后端（/agent/stream、/multi-agent/stream）逐条推送 { type, message, data }，
@@ -29,7 +30,7 @@ function asObject(value) {
 export function truncateText(value, limit = MAX_BLOCK_TEXT) {
     const text = str(value);
     if (text.length <= limit) return text;
-    return `${text.slice(0, limit)}\n…（已截断，共 ${text.length} 字符）`;
+    return translate("ui.chat.truncatedCharactersTotal", { v0: (text.slice(0, limit)), v1: (text.length) }, "{{v0}}\n…（已截断，共 {{v1}} 字符）");
 }
 
 export function prettyJson(value, limit = 6000) {
@@ -243,12 +244,12 @@ export function applyStreamEvent(state, event) {
             const scope = str(data.piScope).trim();
             const agentName = str(data.agentName).trim();
             const phase = scope === 'main'
-                ? (agentName ? `主代理 · ${agentName}` : '主代理')
-                : (scope === 'sub' ? `子代理${agentName ? ` · ${agentName}` : ''}` : '');
+                ? (agentName ? translate("ui.chat.mainAgent", { v0: (agentName) }, "主代理 · {{v0}}") : translate("agentsPage.badgeOrchestrator", null, "主代理"))
+                : (scope === 'sub' ? translate("ui.chat.subagent", { v0: (agentName ? ` · ${agentName}` : '') }, "子代理{{v0}}") : '');
             state.blocks.push({
                 kind: 'iteration',
                 id: nextKey(state, 'iter'),
-                title: `第 ${n} 轮迭代${phase ? ` · ${phase}` : ''}`,
+                title: translate("ui.chat.iteration", { v0: (n), v1: (phase ? ` · ${phase}` : '') }, "第 {{v0}} 轮迭代{{v1}}"),
                 message: truncateText(event.message, 2000)
             });
             break;
@@ -285,7 +286,7 @@ export function applyStreamEvent(state, event) {
         }
         case 'response_start':
             if (data.conversationId) state.conversationId = str(data.conversationId);
-            if (!state.statusText) state.statusText = '正在生成回复…';
+            if (!state.statusText) state.statusText = translate("ui.chat.generatingResponse", null, "正在生成回复…");
             break;
         case 'response_delta': {
             const accumulated = typeof data.accumulated === 'string' ? data.accumulated : null;
@@ -306,23 +307,23 @@ export function applyStreamEvent(state, event) {
             addToolEvent(state, type, data, event.message, prefix => nextKey(state, prefix), data.processDetailId);
             break;
         case 'tool_calls_detected':
-            pushNote(state, { title: '🔧 检测到工具调用', message: event.message, data });
+            pushNote(state, { title: translate("ui.chat.toolCallDetected", null, "🔧 检测到工具调用"), message: event.message, data });
             break;
         case 'hitl_interrupt':
-            pushNote(state, { title: '🧑‍⚖️ 等待人工审批', message: `${str(data.toolName) || '工具'} · ${str(event.message) || '命中审批策略'}`, tone: 'warning', data });
+            pushNote(state, { title: translate("ui.chat.awaitingHumanApproval", null, "🧑‍⚖️ 等待人工审批"), message: `${str(data.toolName) || translate("hitl.colTool", null, "工具")} · ${str(event.message) || translate("ui.chat.approvalPolicyMatched", null, "命中审批策略")}`, tone: 'warning', data });
             break;
         case 'hitl_resumed':
-            pushNote(state, { title: '✅ 审批通过', message: str(event.message), tone: 'success', data });
+            pushNote(state, { title: translate("ui.chat.approved", null, "✅ 审批通过"), message: str(event.message), tone: 'success', data });
             break;
         case 'hitl_rejected':
-            pushNote(state, { title: '⛔ 审批被拒绝', message: str(event.message), tone: 'danger', data });
+            pushNote(state, { title: translate("ui.chat.approvalDenied", null, "⛔ 审批被拒绝"), message: str(event.message), tone: 'danger', data });
             break;
         case 'hitl_audit_agent_started':
-            pushNote(state, { title: '🛡 审计代理审查中', message: str(event.message), tone: 'info', data });
+            pushNote(state, { title: translate("ui.chat.auditAgentReviewing", null, "🛡 审计代理审查中"), message: str(event.message), tone: 'info', data });
             break;
         case 'hitl_audit_agent':
             pushNote(state, {
-                title: '🛡 审计代理已裁决',
+                title: translate("ui.chat.auditAgentDecisionReceived", null, "🛡 审计代理已裁决"),
                 message: `${str(data.decision) || '-'}${data.comment ? ` · ${str(data.comment)}` : ''}`,
                 tone: 'info',
                 data
@@ -331,10 +332,10 @@ export function applyStreamEvent(state, event) {
         case 'warning':
         case 'iteration_limit_reached':
         case 'pi_pending_orphaned':
-            pushNote(state, { title: `⚠️ ${str(event.message) || '提示'}`, message: str(event.message), tone: 'warning', data });
+            pushNote(state, { title: `⚠️ ${str(event.message) || translate("assets.riskInfo", null, "提示")}`, message: str(event.message), tone: 'warning', data });
             break;
         case 'finalization_check':
-            pushNote(state, { title: '🔎 最终化校验未通过', message: str(event.message), tone: 'warning', data });
+            pushNote(state, { title: translate("ui.chat.finalizationCheckFailed", null, "🔎 最终化校验未通过"), message: str(event.message), tone: 'warning', data });
             if (data.finalizable === false) state.finalizable = false;
             break;
         case 'finalization_auto_continue':
@@ -344,16 +345,16 @@ export function applyStreamEvent(state, event) {
         case 'pi_model_retry':
         case 'pi_model_failover':
         case 'pi_stream_error':
-            pushNote(state, { title: str(event.message) || '运行提示', message: str(event.message), tone: 'warning', data });
+            pushNote(state, { title: str(event.message) || translate("ui.chat.executionNotice", null, "运行提示"), message: str(event.message), tone: 'warning', data });
             break;
         case 'agent_usage_summary':
             state.blocks.push({ kind: 'usage', id: nextKey(state, 'usage'), data });
             break;
         case 'user_interrupt_continue':
-            pushNote(state, { title: '⏸️ 用户中断并继续', message: str(event.message), tone: 'info', data });
+            pushNote(state, { title: translate("chat.userInterruptContinueTitle", null, "⏸️ 用户中断并继续"), message: str(event.message), tone: 'info', data });
             break;
         case 'agent_reply':
-            pushNote(state, { title: `💬 ${str(data.agentName) || '子代理'}回复`, message: str(event.message), data });
+            pushNote(state, { title: translate("ui.chat.reply", { v0: (str(data.agentName) || translate("agentsPage.roleSub", null, "子代理")) }, "💬 {{v0}}回复"), message: str(event.message), data });
             break;
         case 'workflow_start':
         case 'workflow_done':
@@ -372,19 +373,19 @@ export function applyStreamEvent(state, event) {
             break;
         case 'cancelled':
             state.status = 'cancelled';
-            state.notice = str(event.message) || '任务已取消';
+            state.notice = str(event.message) || translate("chat.taskCancelled", null, "任务已取消");
             state.endedAt = Date.now();
             break;
         case 'error':
             state.status = 'error';
-            state.error = str(event.message) || '执行失败';
+            state.error = str(event.message) || translate("chat.executeFailed", null, "执行失败");
             state.endedAt = Date.now();
             break;
         case 'done':
             if (state.status === 'streaming') {
                 state.status = data.status === 'blocked' || state.finalizable === false ? 'blocked' : 'done';
             }
-            if (data.workflowStatus === 'awaiting_hitl') state.statusText = '工作流等待审批';
+            if (data.workflowStatus === 'awaiting_hitl') state.statusText = translate("ui.chat.workflowAwaitingApproval", null, "工作流等待审批");
             state.endedAt = Date.now();
             break;
         default:
@@ -398,14 +399,14 @@ export function isLiveStreaming(live) {
     return Boolean(live) && live.status === 'streaming';
 }
 
-export const LIVE_STATUS_META = {
-    streaming: { label: '生成中', color: 'blue' },
-    done: { label: '已完成', color: 'green' },
-    blocked: { label: '未完成', color: 'orange' },
-    disconnected: { label: '连接已结束', color: 'grey' },
-    error: { label: '失败', color: 'red' },
-    cancelled: { label: '已取消', color: 'grey' }
-};
+export const getLiveStatusMeta = localized(t => ({
+    streaming: { label: t("ui.chat.generating", null, "生成中"), color: 'blue' },
+    done: { label: t("timeline.completed", null, "已完成"), color: 'green' },
+    blocked: { label: t("ui.chat.incomplete", null, "未完成"), color: 'orange' },
+    disconnected: { label: t("ui.chat.connectionEnded", null, "连接已结束"), color: 'grey' },
+    error: { label: t("skills.failure", null, "失败"), color: 'red' },
+    cancelled: { label: t("c2.tasks.cancelled", null, "已取消"), color: 'grey' }
+}));
 
 /** 历史消息的过程详情 → 统一渲染块（与流式块的字段保持一致）。 */
 export function buildHistoryBlocks(message) {
@@ -436,7 +437,7 @@ export function buildHistoryBlocks(message) {
                 blocks.push({
                     kind: 'iteration',
                     id: key('iter'),
-                    title: `第 ${n} 轮迭代${scope === 'main' ? ' · 主代理' : (scope === 'sub' ? ' · 子代理' : '')}${agent ? ` · ${agent}` : ''}`,
+                    title: translate("ui.chat.iterationcb6242", { v0: (n), v1: (scope === 'main' ? translate("ui.chat.mainAgent771303", null, " · 主代理") : (scope === 'sub' ? translate("ui.chat.subagent4af431", null, " · 子代理") : '')), v2: (agent ? ` · ${agent}` : '') }, "第 {{v0}} 轮迭代{{v1}}{{v2}}"),
                     message: truncateText(text, 2000)
                 });
                 break;
@@ -464,7 +465,7 @@ export function buildHistoryBlocks(message) {
                 break;
             case 'planning': {
                 if (!text.trim()) break;
-                blocks.push({ kind: 'note', id: key('note'), title: '📝 规划', message: truncateText(text, 4000), tone: 'info', data: null });
+                blocks.push({ kind: 'note', id: key('note'), title: translate("ui.chat.planning", null, "📝 规划"), message: truncateText(text, 4000), tone: 'info', data: null });
                 break;
             }
             case 'hitl_interrupt':
@@ -474,8 +475,8 @@ export function buildHistoryBlocks(message) {
             case 'hitl_audit_agent_started': {
                 const tone = eventType === 'hitl_rejected' ? 'danger' : (eventType === 'hitl_resumed' ? 'success' : 'info');
                 const title = eventType === 'hitl_interrupt'
-                    ? '🧑‍⚖️ 人工审批'
-                    : (eventType === 'hitl_rejected' ? '⛔ 审批被拒绝' : (eventType === 'hitl_resumed' ? '✅ 审批通过' : '🛡 审计代理'));
+                    ? translate("ui.chat.humanApproval", null, "🧑‍⚖️ 人工审批")
+                    : (eventType === 'hitl_rejected' ? translate("ui.chat.approvalDenied", null, "⛔ 审批被拒绝") : (eventType === 'hitl_resumed' ? translate("ui.chat.approved", null, "✅ 审批通过") : translate("ui.chat.auditAgentd560b6", null, "🛡 审计代理")));
                 blocks.push({
                     kind: 'note',
                     id: key('note'),
@@ -489,10 +490,10 @@ export function buildHistoryBlocks(message) {
             case 'error':
             case 'timeout':
             case 'cancelled':
-                blocks.push({ kind: 'note', id: key('note'), title: eventType === 'cancelled' ? '⏹ 已取消' : '❌ 执行异常', message: text, tone: 'danger', data: null });
+                blocks.push({ kind: 'note', id: key('note'), title: eventType === 'cancelled' ? translate("ui.chat.cancelled", null, "⏹ 已取消") : translate("ui.chat.executionError", null, "❌ 执行异常"), message: text, tone: 'danger', data: null });
                 break;
             case 'agent_reply':
-                blocks.push({ kind: 'note', id: key('note'), title: '💬 子代理回复', message: truncateText(text, 6000), tone: 'info', data: null });
+                blocks.push({ kind: 'note', id: key('note'), title: translate("ui.chat.subagentReply", null, "💬 子代理回复"), message: truncateText(text, 6000), tone: 'info', data: null });
                 break;
             case 'agent_usage_summary':
                 blocks.push({ kind: 'usage', id: key('usage'), data });
@@ -505,7 +506,7 @@ export function buildHistoryBlocks(message) {
                     blocks.push({
                         kind: 'note',
                         id: key('note'),
-                        title: str(eventType) || '过程事件',
+                        title: str(eventType) || translate("ui.chat.executionEvents", null, "过程事件"),
                         message: truncateText(text, 4000),
                         tone: 'info',
                         data: Object.keys(data).length ? data : null

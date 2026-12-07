@@ -1,3 +1,4 @@
+import { translate } from '../../../lib/i18n-core.js';
 /**
  * 极简 YAML 子集：只服务于「系统设置 → 原始配置」编辑框。
  *
@@ -11,7 +12,7 @@
 
 export class YamlError extends Error {
     constructor(message, line) {
-        super(line ? `第 ${line} 行：${message}` : message);
+        super(line ? translate("ui.settings.line", { v0: (line), v1: (message) }, "第 {{v0}} 行：{{v1}}") : message);
         this.name = 'YamlError';
         this.line = line || 0;
     }
@@ -186,7 +187,7 @@ function readQuoted(text, start, line) {
         out += char;
         i += 1;
     }
-    throw new YamlError('字符串引号未闭合', line);
+    throw new YamlError(translate("ui.settings.unclosedStringQuote", null, "字符串引号未闭合"), line);
 }
 
 function splitKey(content, line) {
@@ -194,18 +195,18 @@ function splitKey(content, line) {
     if (text.startsWith('"') || text.startsWith("'")) {
         const quoted = readQuoted(text, 0, line);
         const rest = text.slice(quoted.end).trimStart();
-        if (!rest.startsWith(':')) throw new YamlError('键名后缺少冒号', line);
+        if (!rest.startsWith(':')) throw new YamlError(translate("ui.settings.missingColonAfterKey", null, "键名后缺少冒号"), line);
         return { key: quoted.value, rest: stripComment(rest.slice(1).trim()) };
     }
     for (let i = 0; i < text.length; i += 1) {
         if (text[i] === ':' && (i + 1 >= text.length || /\s/.test(text[i + 1]))) {
             const key = text.slice(0, i).trim();
-            if (!key) throw new YamlError('键名为空', line);
-            if (/^[&*!|>@`]/.test(key)) throw new YamlError(`不支持的键名写法：${key}`, line);
+            if (!key) throw new YamlError(translate("ui.settings.emptyKey", null, "键名为空"), line);
+            if (/^[&*!|>@`]/.test(key)) throw new YamlError(translate("ui.settings.unsupportedKeySyntax", { v0: (key) }, "不支持的键名写法：{{v0}}"), line);
             return { key, rest: stripComment(text.slice(i + 1).trim()) };
         }
     }
-    throw new YamlError('缺少冒号，无法识别为键值', line);
+    throw new YamlError(translate("ui.settings.missingColonCannotParseKeyValuePair", null, "缺少冒号，无法识别为键值"), line);
 }
 
 function hasMappingColon(text, line) {
@@ -244,21 +245,21 @@ function parseFlow(text, start, line) {
             const out = isArray ? [] : {};
             for (;;) {
                 skip();
-                if (i >= text.length) throw new YamlError('行内集合未闭合', line);
+                if (i >= text.length) throw new YamlError(translate("ui.settings.unclosedInlineCollection", null, "行内集合未闭合"), line);
                 if (text[i] === close) { i += 1; return out; }
                 if (isArray) {
                     out.push(read());
                 } else {
                     const key = read();
                     skip();
-                    if (text[i] !== ':') throw new YamlError('行内对象缺少冒号', line);
+                    if (text[i] !== ':') throw new YamlError(translate("ui.settings.missingColonInInlineObject", null, "行内对象缺少冒号"), line);
                     i += 1;
                     out[String(key)] = read();
                 }
                 skip();
                 if (text[i] === ',') { i += 1; continue; }
                 if (text[i] === close) { i += 1; return out; }
-                throw new YamlError('行内集合分隔符不正确', line);
+                throw new YamlError(translate("ui.settings.invalidInlineCollectionSeparator", null, "行内集合分隔符不正确"), line);
             }
         }
         if (char === '"' || char === "'") {
@@ -278,7 +279,7 @@ function parseFlow(text, start, line) {
     const value = read();
     skip();
     if (i < text.length) {
-        throw new YamlError('行内值后存在多余内容', line);
+        throw new YamlError(translate("ui.settings.unexpectedContentAfterInlineValue", null, "行内值后存在多余内容"), line);
     }
     return value;
 }
@@ -289,10 +290,10 @@ function parseValueText(text, line) {
     if (value.startsWith('[') || value.startsWith('{')) return parseFlow(value, 0, line);
     if (value.startsWith('"') || value.startsWith("'")) {
         const quoted = readQuoted(value, 0, line);
-        if (value.slice(quoted.end).trim()) throw new YamlError('引号字符串后存在多余内容', line);
+        if (value.slice(quoted.end).trim()) throw new YamlError(translate("ui.settings.unexpectedContentAfterQuotedString", null, "引号字符串后存在多余内容"), line);
         return quoted.value;
     }
-    if (/^[&*]/.test(value)) throw new YamlError('不支持锚点/别名', line);
+    if (/^[&*]/.test(value)) throw new YamlError(translate("ui.settings.anchorsAndAliasesAreNotSupported", null, "不支持锚点/别名"), line);
     return plainScalar(value);
 }
 
@@ -351,9 +352,9 @@ function parseMapping(state, indent, seed = null) {
     while (state.i < state.lines.length) {
         const ln = state.lines[state.i];
         if (ln.indent < indent) break;
-        if (ln.indent > indent) throw new YamlError('缩进层级不一致', ln.line);
+        if (ln.indent > indent) throw new YamlError(translate("ui.settings.inconsistentIndentation", null, "缩进层级不一致"), ln.line);
         if (ln.content === '-' || ln.content.startsWith('- ')) {
-            throw new YamlError('同一层级不能混用列表与键值', ln.line);
+            throw new YamlError(translate("ui.settings.cannotMixListsAndKeyValuePairs", null, "同一层级不能混用列表与键值"), ln.line);
         }
         const pair = splitKey(ln.content, ln.line);
         state.i += 1;
@@ -377,7 +378,7 @@ function parseSequence(state, indent) {
     while (state.i < state.lines.length) {
         const ln = state.lines[state.i];
         if (ln.indent !== indent) {
-            if (ln.indent > indent) throw new YamlError('缩进层级不一致', ln.line);
+            if (ln.indent > indent) throw new YamlError(translate("ui.settings.inconsistentIndentation", null, "缩进层级不一致"), ln.line);
             break;
         }
         if (!(ln.content === '-' || ln.content.startsWith('- '))) break;
@@ -417,14 +418,14 @@ export function parseYaml(text) {
         if (/^\s*#/.test(raw)) return;
         if (/^\s*(---|\.\.\.)\s*(#.*)?$/.test(raw)) return;
         const lead = /^[ \t]*/.exec(raw)[0];
-        if (lead.includes('\t')) throw new YamlError('缩进不能使用制表符', index + 1);
+        if (lead.includes('\t')) throw new YamlError(translate("ui.settings.tabsAreNotAllowedForIndentation", null, "缩进不能使用制表符"), index + 1);
         lines.push({ indent: lead.length, content: raw.slice(lead.length), line: index + 1 });
     });
     if (!lines.length) return null;
     const state = { lines, rawLines, i: 0 };
     const value = parseBlock(state, lines[0].indent);
     if (state.i < lines.length) {
-        throw new YamlError('存在无法归属的缩进内容', state.lines[state.i].line);
+        throw new YamlError(translate("ui.settings.unattachedIndentedContent", null, "存在无法归属的缩进内容"), state.lines[state.i].line);
     }
     return value;
 }

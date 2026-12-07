@@ -77,9 +77,9 @@ export default function AssetDetailDrawer({ asset, visible, onClose, onEdit, onD
         { label: t('assets.firstSeen', null, '首次发现'), value: formatDateTime(asset.first_seen_at) },
         { label: t('assets.lastSeen', null, '最近发现'), value: formatDateTime(asset.last_seen_at) },
         { label: t('assets.lastScan', null, '上次扫描'), value: formatDateTime(asset.last_scan_at) },
-        { label: '创建时间', value: formatDateTime(asset.created_at) },
-        { label: '更新时间', value: formatDateTime(asset.updated_at) },
-        { label: '资产 ID', value: <Text copyable={{ content: asset.id }} size="small">{asset.id}</Text> }
+        { label: t("c2.tasks.createdAt", null, "创建时间"), value: formatDateTime(asset.created_at) },
+        { label: t("pluginHub.updatedAt", null, "更新时间"), value: formatDateTime(asset.updated_at) },
+        { label: t("ui.assetLibrary.assetId", null, "资产 ID"), value: <Text copyable={{ content: asset.id }} size="small">{asset.id}</Text> }
     ];
 
     return (
@@ -122,9 +122,9 @@ export default function AssetDetailDrawer({ asset, visible, onClose, onEdit, onD
             <Divider margin="12px" />
             <KeyValueList items={items} columns={2} />
             <Divider margin="12px" />
-            <Text strong>项目事实</Text>
+            <Text strong>{t("ui.assetLibrary.projectFacts", null, "项目事实")}</Text>
             {facts.length === 0 ? (
-                <Text type="tertiary" size="small">还没有关联到这条资产的项目事实。</Text>
+                <Text type="tertiary" size="small">{t("ui.assetLibrary.noProjectFactsLinkedToThisAsset", null, "还没有关联到这条资产的项目事实。")}</Text>
             ) : facts.map(fact => (
                 <div key={fact.id} className="asset-library-detail-target">
                     <Text>{fact.summary || fact.fact_key}</Text>
@@ -134,14 +134,10 @@ export default function AssetDetailDrawer({ asset, visible, onClose, onEdit, onD
                                 size="small"
                                 theme="borderless"
                                 onClick={() => navigate(`/chat?conversation=${encodeURIComponent(fact.source_conversation_id)}`)}
-                            >
-                                打开来源会话
-                            </Button>
+                            >{t("ui.assetLibrary.openSourceConversation", null, "打开来源会话")}</Button>
                         ) : null}
                         {fact.project_id ? (
-                            <Button size="small" theme="borderless" onClick={() => navigate(`/projects/${fact.project_id}?tab=facts`)}>
-                                项目事实
-                            </Button>
+                            <Button size="small" theme="borderless" onClick={() => navigate(`/projects/${fact.project_id}?tab=facts`)}>{t("ui.assetLibrary.projectFacts", null, "项目事实")}</Button>
                         ) : null}
                     </Space>
                 </div>
@@ -155,9 +151,7 @@ export default function AssetDetailDrawer({ asset, visible, onClose, onEdit, onD
                     <Button
                         theme="borderless"
                         onClick={() => navigate(`/asm-scan?task=${encodeURIComponent(asset.last_scan_task_id)}`)}
-                    >
-                        查看 ASM 扫描记录
-                    </Button>
+                    >{t("ui.assetLibrary.viewAsmScanHistory", null, "查看 ASM 扫描记录")}</Button>
                 )}
                 {asset.project_id && (
                     <Button

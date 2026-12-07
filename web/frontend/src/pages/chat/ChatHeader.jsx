@@ -1,21 +1,22 @@
+import { localized } from '../../lib/i18n-core.js';
 import { Button, Space, Tag, Typography } from '@douyinfe/semi-ui';
 import { IconMenu, IconRefresh } from '@douyinfe/semi-icons';
 import { useT } from '../../lib/i18n';
 
 const { Text, Title } = Typography;
 
-const MODE_TAG = {
-    single: { key: 'chat.agentModePiSingle', label: '单代理', color: 'blue' },
+const getModeTag = localized(t => ({
+    single: { key: 'chat.agentModePiSingle', label: t("chat.agentModeSingle", null, "单代理"), color: 'blue' },
     deep: { key: 'chat.agentModeDeep', label: 'Deep', color: 'purple' },
     plan_execute: { key: 'chat.agentModePlanExecuteLabel', label: 'Plan-Execute', color: 'orange' },
     supervisor: { key: 'chat.agentModeSupervisorLabel', label: 'Supervisor', color: 'green' }
-};
+}));
 
 export default function ChatHeader({
     conversation, mode, hitlCount, conversationId, narrow, onToggleSidebar, onRefresh
 }) {
     const t = useT();
-    const modeTag = MODE_TAG[mode] || MODE_TAG.single;
+    const modeTag = getModeTag(t)[mode] || getModeTag(t).single;
     const title = conversation?.title || t('chat.newChat', null, '新对话');
 
     return (

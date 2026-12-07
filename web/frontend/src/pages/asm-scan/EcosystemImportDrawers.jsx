@@ -1,3 +1,4 @@
+import { localized } from '../../lib/i18n-core.js';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Banner, Button, Checkbox, Input, Select, Space, Switch, Tag, Typography } from '@douyinfe/semi-ui';
@@ -9,28 +10,28 @@ import { asmApi, providerMeta } from './api';
 
 const { Text } = Typography;
 
-const ASSET_TYPE_OPTIONS = [
-    { value: 'site', label: '站点 / Web 资产 (site)' },
-    { value: 'service', label: '端口服务 (service)' },
-    { value: 'ip', label: 'IP 主机与端口详情 (ip)' },
-    { value: 'domain', label: '子域名记录 (domain)' }
-];
+const getAssetTypeOptions = localized(t => ([
+    { value: 'site', label: t("ui.asmScan.websitesWebAssetsSite", null, "站点 / Web 资产 (site)") },
+    { value: 'service', label: t("ui.asmScan.portServicesService", null, "端口服务 (service)") },
+    { value: 'ip', label: t("ui.asmScan.ipHostsAndPortDetailsIp", null, "IP 主机与端口详情 (ip)") },
+    { value: 'domain', label: t("ui.asmScan.subdomainRecordsDomain", null, "子域名记录 (domain)") }
+]));
 
-const VULN_TYPE_OPTIONS = [
-    { value: 'vulnerability', label: '漏洞发现 (vulnerability)' },
-    { value: 'nuclei_result', label: 'Nuclei POC 命中 (nuclei_result)' },
-    { value: 'takeover', label: '子域名接管风险 (takeover)' },
-    { value: 'fileleak', label: '敏感文件泄露 (fileleak)' },
-    { value: 'sensitive', label: '敏感信息暴露 (sensitive)' }
-];
+const getVulnTypeOptions = localized(t => ([
+    { value: 'vulnerability', label: t("ui.asmScan.vulnerabilityFindingsVulnerability", null, "漏洞发现 (vulnerability)") },
+    { value: 'nuclei_result', label: t("ui.asmScan.nucleiPocMatchesNucleiResult", null, "Nuclei POC 命中 (nuclei_result)") },
+    { value: 'takeover', label: t("ui.asmScan.subdomainTakeoverRisksTakeover", null, "子域名接管风险 (takeover)") },
+    { value: 'fileleak', label: t("ui.asmScan.sensitiveFileExposureFileleak", null, "敏感文件泄露 (fileleak)") },
+    { value: 'sensitive', label: t("ui.asmScan.sensitiveInformationExposureSensitive", null, "敏感信息暴露 (sensitive)") }
+]));
 
-const SEVERITY_OPTIONS = [
-    { value: 'info', label: '全部等级（含信息提示 Info）' },
-    { value: 'low', label: '低危及以上 (Low+)' },
-    { value: 'medium', label: '中危及以上 (Medium+)' },
-    { value: 'high', label: '高危及以上 (High+)' },
-    { value: 'critical', label: '仅严重 (Critical)' }
-];
+const getSeverityOptions = localized(t => ([
+    { value: 'info', label: t("ui.asmScan.allSeveritiesIncludingInformational", null, "全部等级（含信息提示 Info）") },
+    { value: 'low', label: t("ui.asmScan.lowAndAboveLow", null, "低危及以上 (Low+)") },
+    { value: 'medium', label: t("ui.asmScan.mediumAndAboveMedium", null, "中危及以上 (Medium+)") },
+    { value: 'high', label: t("ui.asmScan.highAndAboveHigh", null, "高危及以上 (High+)") },
+    { value: 'critical', label: t("ui.asmScan.criticalOnly", null, "仅严重 (Critical)") }
+]));
 
 export function ImportAssetsDrawer({ visible, task, projects, itemKeys = [], onCancel, onSuccess }) {
     const t = useT();
@@ -64,10 +65,10 @@ export function ImportAssetsDrawer({ visible, task, projects, itemKeys = [], onC
                 item_keys: itemKeys
             });
             setLastResult(payload);
-            toastSuccess(`导入完成：新增 ${payload.created || 0} 条，更新 ${payload.updated || 0} 条`);
+            toastSuccess(t("ui.asmScan.importCompleteCreatedUpdated", { v0: (payload.created || 0), v1: (payload.updated || 0) }, "导入完成：新增 {{v0}} 条，更新 {{v1}} 条"));
             onSuccess?.(payload);
         } catch (err) {
-            toastError(err, '导入统一资产库失败');
+            toastError(err, t("ui.asmScan.failedToImportIntoAssetLibrary", null, "导入统一资产库失败"));
         } finally {
             setSubmitting(false);
         }
@@ -75,13 +76,13 @@ export function ImportAssetsDrawer({ visible, task, projects, itemKeys = [], onC
 
     return (
         <Drawer
-            title="导入统一资产库"
+            title={t("ui.asmScan.importIntoAssetLibrary", null, "导入统一资产库")}
             visible={visible}
             onCancel={onCancel}
             width={560}
             confirmLoading={submitting}
             onOk={handleSubmit}
-            okText="开始导入资产库"
+            okText={t("ui.asmScan.startAssetImport", null, "开始导入资产库")}
         >
             {task && (
                 <div className="asm-form-stack">
@@ -89,22 +90,22 @@ export function ImportAssetsDrawer({ visible, task, projects, itemKeys = [], onC
                         type="info"
                         bordered
                         closeIcon={null}
-                        description="将 ASM 任务已本地化的站点、IP、子域名与端口服务自动按 目标+端口+协议 去重合并至平台统一「资产库」，可直接用于后续批量扫描与深度测评。"
+                        description={t("ui.asmScan.mergeLocallyStoredAsmWebsitesIpsSubdomains", null, "将 ASM 任务已本地化的站点、IP、子域名与端口服务自动按 目标+端口+协议 去重合并至平台统一「资产库」，可直接用于后续批量扫描与深度测评。")}
                     />
                     <KeyValueList
                         columns={1}
                         items={[
-                            { label: '来源任务', value: `${task.name || '未命名任务'} (${task.id})` },
-                            { label: 'ASM 平台', value: `${providerMeta(task.provider).label} · ${task.resource_name || ''}` },
-                            { label: '扫描目标', value: task.target || '—' },
-                            itemKeys.length > 0 ? { label: '勾选范围', value: `仅导入当前勾选的 ${itemKeys.length} 条记录` } : null
+                            { label: t("ui.asmScan.sourceTask", null, "来源任务"), value: `${task.name || t("tasks.unnamedTask", null, "未命名任务")} (${task.id})` },
+                            { label: t("ui.asmScan.asmPlatform", null, "ASM 平台"), value: `${providerMeta(task.provider).label} · ${task.resource_name || ''}` },
+                            { label: t("ui.asmScan.scanTarget", null, "扫描目标"), value: task.target || '—' },
+                            itemKeys.length > 0 ? { label: t("ui.asmScan.selectedScope", null, "勾选范围"), value: t("ui.asmScan.importOnlyTheSelectedRecords", { v0: (itemKeys.length) }, "仅导入当前勾选的 {{v0}} 条记录") } : null
                         ]}
                     />
 
                     <div className="asm-form-field">
-                        <Text strong>归属项目（可选）</Text>
+                        <Text strong>{t("ui.asmScan.projectOptional", null, "归属项目（可选）")}</Text>
                         <Select
-                            placeholder="不绑定项目（写入全局/个人资产库）"
+                            placeholder={t("ui.asmScan.noProjectGlobalPersonalAssetLibrary", null, "不绑定项目（写入全局/个人资产库）")}
                             optionList={projectOptions}
                             value={projectId}
                             onChange={val => setProjectId(val || '')}
@@ -117,25 +118,25 @@ export function ImportAssetsDrawer({ visible, task, projects, itemKeys = [], onC
                     {projectId && (
                         <div className="asm-subcard">
                             <div className="asm-switch-item">
-                                <Text strong>同时创建项目资产集合（供深度测评直接选用）</Text>
+                                <Text strong>{t("ui.asmScan.alsoCreateAProjectAssetCollectionFor", null, "同时创建项目资产集合（供深度测评直接选用）")}</Text>
                                 <Switch checked={createCollection} onChange={setCreateCollection} />
                             </div>
                             {createCollection && (
                                 <Input
                                     value={collectionName}
                                     onChange={setCollectionName}
-                                    placeholder="输入资产集合名称"
+                                    placeholder={t("ui.asmScan.enterAssetCollectionName", null, "输入资产集合名称")}
                                 />
                             )}
                         </div>
                     )}
 
                     <div className="asm-form-field">
-                        <Text strong>导入数据类型</Text>
+                        <Text strong>{t("ui.asmScan.dataTypesToImport", null, "导入数据类型")}</Text>
                         <Checkbox.Group
                             value={assetTypes}
                             onChange={vals => setAssetTypes(vals)}
-                            options={ASSET_TYPE_OPTIONS}
+                            options={getAssetTypeOptions(t)}
                             direction="vertical"
                         />
                     </div>
@@ -143,28 +144,24 @@ export function ImportAssetsDrawer({ visible, task, projects, itemKeys = [], onC
                     {lastResult && (
                         <div className="asm-subcard">
                             <Space wrap>
-                                <Tag color="green">新增 {lastResult.created || 0}</Tag>
-                                <Tag color="blue">更新 {lastResult.updated || 0}</Tag>
-                                <Tag color="grey">跳过 {lastResult.skipped || 0}</Tag>
-                                {lastResult.collection?.name && <Tag color="purple">集合：{lastResult.collection.name}</Tag>}
+                                <Tag color="green">{t("ui.asmScan.created", null, "新增 ")}{lastResult.created || 0}</Tag>
+                                <Tag color="blue">{t("ui.asmScan.updated", null, "更新 ")}{lastResult.updated || 0}</Tag>
+                                <Tag color="grey">{t("ui.asmScan.skipped", null, "跳过 ")}{lastResult.skipped || 0}</Tag>
+                                {lastResult.collection?.name && <Tag color="purple">{t("ui.asmScan.collection", null, "集合：")}{lastResult.collection.name}</Tag>}
                             </Space>
                             <Space>
                                 <Button
                                     size="small"
                                     icon={<IconExternalOpen />}
                                     onClick={() => navigate(projectId ? `/asset-library?project_id=${encodeURIComponent(projectId)}` : '/asset-library')}
-                                >
-                                    前往资产库查看
-                                </Button>
+                                >{t("ui.asmScan.openAssetLibrary", null, "前往资产库查看")}</Button>
                                 {projectId && (
                                     <Button
                                         size="small"
                                         type="tertiary"
                                         icon={<IconExternalOpen />}
                                         onClick={() => navigate(`/deep-assessments?project_id=${encodeURIComponent(projectId)}`)}
-                                    >
-                                        前往深度测评
-                                    </Button>
+                                    >{t("ui.asmScan.openDeepAssessments", null, "前往深度测评")}</Button>
                                 )}
                             </Space>
                         </div>
@@ -219,10 +216,10 @@ export function ImportVulnerabilitiesDrawer({ visible, task, projects, itemKeys 
                 item_keys: itemKeys
             });
             setLastResult(payload);
-            toastSuccess(`漏洞导入完成：新建 ${payload.created || 0} 条，去重跳过 ${payload.skipped_duplicate || 0} 条`);
+            toastSuccess(t("ui.asmScan.vulnerabilityImportCompleteCreatedDuplicatesSkipped", { v0: (payload.created || 0), v1: (payload.skipped_duplicate || 0) }, "漏洞导入完成：新建 {{v0}} 条，去重跳过 {{v1}} 条"));
             onSuccess?.(payload);
         } catch (err) {
-            toastError(err, '导入漏洞管理失败');
+            toastError(err, t("ui.asmScan.failedToImportVulnerabilities", null, "导入漏洞管理失败"));
         } finally {
             setSubmitting(false);
         }
@@ -230,13 +227,13 @@ export function ImportVulnerabilitiesDrawer({ visible, task, projects, itemKeys 
 
     return (
         <Drawer
-            title="导入漏洞管理（支持复测与深度测评）"
+            title={t("ui.asmScan.importVulnerabilitiesWithRetestingAndDeepAssessments", null, "导入漏洞管理（支持复测与深度测评）")}
             visible={visible}
             onCancel={onCancel}
             width={560}
             confirmLoading={submitting}
             onOk={handleSubmit}
-            okText="开始导入漏洞管理"
+            okText={t("ui.asmScan.startVulnerabilityImport", null, "开始导入漏洞管理")}
         >
             {task && (
                 <div className="asm-form-stack">
@@ -244,21 +241,21 @@ export function ImportVulnerabilitiesDrawer({ visible, task, projects, itemKeys 
                         type="info"
                         bordered
                         closeIcon={null}
-                        description="将 ASM 检出的漏洞、Nuclei 命中与子域接管风险按漏洞指纹去重导入「漏洞管理」，导入后可直接发起 Agent 一键复测或纳入项目安全复盘。"
+                        description={t("ui.asmScan.importAsmVulnerabilitiesNucleiMatchesAndSubdomain", null, "将 ASM 检出的漏洞、Nuclei 命中与子域接管风险按漏洞指纹去重导入「漏洞管理」，导入后可直接发起 Agent 一键复测或纳入项目安全复盘。")}
                     />
                     <KeyValueList
                         columns={1}
                         items={[
-                            { label: '来源任务', value: `${task.name || '未命名任务'} (${task.id})` },
-                            { label: 'ASM 平台', value: `${providerMeta(task.provider).label} · ${task.resource_name || ''}` },
-                            itemKeys.length > 0 ? { label: '勾选范围', value: `仅导入当前勾选的 ${itemKeys.length} 条记录` } : null
+                            { label: t("ui.asmScan.sourceTask", null, "来源任务"), value: `${task.name || t("tasks.unnamedTask", null, "未命名任务")} (${task.id})` },
+                            { label: t("ui.asmScan.asmPlatform", null, "ASM 平台"), value: `${providerMeta(task.provider).label} · ${task.resource_name || ''}` },
+                            itemKeys.length > 0 ? { label: t("ui.asmScan.selectedScope", null, "勾选范围"), value: t("ui.asmScan.importOnlyTheSelectedRecords", { v0: (itemKeys.length) }, "仅导入当前勾选的 {{v0}} 条记录") } : null
                         ]}
                     />
 
                     <div className="asm-form-field">
-                        <Text strong>归属项目（可选）</Text>
+                        <Text strong>{t("ui.asmScan.projectOptional", null, "归属项目（可选）")}</Text>
                         <Select
-                            placeholder="不绑定项目"
+                            placeholder={t("ui.asmScan.noLinkedProject", null, "不绑定项目")}
                             optionList={projectOptions}
                             value={projectId}
                             onChange={val => setProjectId(val || '')}
@@ -269,9 +266,9 @@ export function ImportVulnerabilitiesDrawer({ visible, task, projects, itemKeys 
                     </div>
 
                     <div className="asm-form-field">
-                        <Text strong>最低严重等级筛选</Text>
+                        <Text strong>{t("ui.asmScan.minimumSeverity", null, "最低严重等级筛选")}</Text>
                         <Select
-                            optionList={SEVERITY_OPTIONS}
+                            optionList={getSeverityOptions(t)}
                             value={minSeverity}
                             onChange={val => setMinSeverity(val || 'info')}
                             style={{ width: '100%' }}
@@ -279,16 +276,16 @@ export function ImportVulnerabilitiesDrawer({ visible, task, projects, itemKeys 
                     </div>
 
                     <div className="asm-switch-item">
-                        <Text strong>同时包含敏感文件泄露与敏感信息暴露 (fileleak / sensitive)</Text>
+                        <Text strong>{t("ui.asmScan.includeFileAndInformationExposureFileleakSensitive", null, "同时包含敏感文件泄露与敏感信息暴露 (fileleak / sensitive)")}</Text>
                         <Switch checked={includeExposures} onChange={toggleExposures} />
                     </div>
 
                     <div className="asm-form-field">
-                        <Text strong>风险结果来源类别</Text>
+                        <Text strong>{t("ui.asmScan.riskResultCategories", null, "风险结果来源类别")}</Text>
                         <Checkbox.Group
                             value={resultTypes}
                             onChange={vals => setResultTypes(vals)}
-                            options={VULN_TYPE_OPTIONS}
+                            options={getVulnTypeOptions(t)}
                             direction="vertical"
                         />
                     </div>
@@ -296,18 +293,16 @@ export function ImportVulnerabilitiesDrawer({ visible, task, projects, itemKeys 
                     {lastResult && (
                         <div className="asm-subcard">
                             <Space wrap>
-                                <Tag color="red">新建漏洞 {lastResult.created || 0}</Tag>
-                                <Tag color="grey">重复跳过 {lastResult.skipped_duplicate || 0}</Tag>
-                                <Tag color="amber">低等级过滤 {lastResult.skipped_severity || 0}</Tag>
+                                <Tag color="red">{t("ui.asmScan.vulnerabilitiesCreated", null, "新建漏洞 ")}{lastResult.created || 0}</Tag>
+                                <Tag color="grey">{t("ui.asmScan.duplicatesSkipped", null, "重复跳过 ")}{lastResult.skipped_duplicate || 0}</Tag>
+                                <Tag color="amber">{t("ui.asmScan.filteredBySeverity", null, "低等级过滤 ")}{lastResult.skipped_severity || 0}</Tag>
                             </Space>
                             <Space>
                                 <Button
                                     size="small"
                                     icon={<IconExternalOpen />}
                                     onClick={() => navigate(projectId ? `/vulnerabilities?project_id=${encodeURIComponent(projectId)}` : '/vulnerabilities')}
-                                >
-                                    前往漏洞管理复测
-                                </Button>
+                                >{t("ui.asmScan.openVulnerabilitiesForRetesting", null, "前往漏洞管理复测")}</Button>
                             </Space>
                         </div>
                     )}

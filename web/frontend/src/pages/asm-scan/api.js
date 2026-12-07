@@ -1,23 +1,24 @@
+import { translate, localized } from '../../lib/i18n-core.js';
 import { api } from '../../lib/http';
 
-export const PROVIDER_META = {
+export const getProviderMeta = localized(t => ({
     arl: {
         id: 'arl',
-        label: 'ARL / 灯塔',
+        label: t("ui.asmScan.arl", null, "ARL / 灯塔"),
         version: '2.6.3',
         logo: '/static/images/asm/arl.png',
         supportsPresets: true,
         defaultAuthType: 'password',
-        summary: '资产灯塔系统，支持子域爆破、端口/服务指纹、站点识别、文件泄露、Nuclei 与弱口令策略。'
+        summary: t("ui.asmScan.assetDiscoveryPlatformWithSubdomainEnumerationPort", null, "资产灯塔系统，支持子域爆破、端口/服务指纹、站点识别、文件泄露、Nuclei 与弱口令策略。")
     },
     xingrin: {
         id: 'xingrin',
-        label: 'XingRin / 星环',
+        label: t("ui.asmScan.xingrin", null, "XingRin / 星环"),
         version: 'v1.5.8',
         logo: '/static/images/asm/xingrin.png',
         supportsPresets: false,
         defaultAuthType: 'password',
-        summary: '星环流水线扫描平台，支持 Subfinder/Naabu/HTTPX/Katana/FFUF/Playwright/Nuclei。'
+        summary: t("ui.asmScan.pipelineScanningPlatformSupportingSubfinderNaabuHttpx", null, "星环流水线扫描平台，支持 Subfinder/Naabu/HTTPX/Katana/FFUF/Playwright/Nuclei。")
     },
     scopesentry: {
         id: 'scopesentry',
@@ -26,15 +27,15 @@ export const PROVIDER_META = {
         logo: '/static/images/asm/scopesentry.png',
         supportsPresets: true,
         defaultAuthType: 'password',
-        summary: '分布式攻击面管理平台，支持多节点模板扫描、子域接管、爬虫、敏感信息与 POC 扫描。'
+        summary: t("ui.asmScan.distributedAttackSurfaceManagementWithMultiNode", null, "分布式攻击面管理平台，支持多节点模板扫描、子域接管、爬虫、敏感信息与 POC 扫描。")
     }
-};
+}));
 
 export function providerMeta(provider) {
     const key = String(provider || '').toLowerCase();
-    return PROVIDER_META[key] || {
+    return getProviderMeta()[key] || {
         id: key || 'unknown',
-        label: provider || '未知平台',
+        label: provider || translate("ui.asmScan.unknownPlatform", null, "未知平台"),
         version: '',
         logo: '',
         supportsPresets: false,
@@ -43,73 +44,73 @@ export function providerMeta(provider) {
     };
 }
 
-export const TASK_STATUS_META = {
-    submitted: { color: 'blue', label: '已提交' },
-    running: { color: 'blue', label: '扫描中' },
-    waiting: { color: 'cyan', label: '排队等待' },
-    scheduled: { color: 'purple', label: '定时定义' },
-    completed: { color: 'green', label: '已完成' },
-    stopped: { color: 'amber', label: '已停止' },
-    failed: { color: 'red', label: '失败' }
-};
+export const getTaskStatusMeta = localized(t => ({
+    submitted: { color: 'blue', label: t("ui.asmScan.submitted", null, "已提交") },
+    running: { color: 'blue', label: t("ui.asmScan.scanning", null, "扫描中") },
+    waiting: { color: 'cyan', label: t("ui.asmScan.queued", null, "排队等待") },
+    scheduled: { color: 'purple', label: t("ui.asmScan.scheduledDefinition", null, "定时定义") },
+    completed: { color: 'green', label: t("timeline.completed", null, "已完成") },
+    stopped: { color: 'amber', label: t("c2.listeners.stopped", null, "已停止") },
+    failed: { color: 'red', label: t("skills.failure", null, "失败") }
+}));
 
 export function taskStatusMeta(status) {
     const key = String(status || '').toLowerCase();
-    return TASK_STATUS_META[key] || { color: 'grey', label: status || '未知' };
+    return getTaskStatusMeta()[key] || { color: 'grey', label: status || translate("tasks.unknown", null, "未知") };
 }
 
-export const SYNC_STATUS_META = {
-    waiting: { color: 'grey', label: '等待完成' },
-    pending: { color: 'cyan', label: '待本地化' },
-    syncing: { color: 'blue', label: '本地化中' },
-    completed: { color: 'green', label: '已本地化' },
-    partial: { color: 'amber', label: '部分完成' },
-    failed: { color: 'red', label: '同步失败' }
-};
+export const getSyncStatusMeta = localized(t => ({
+    waiting: { color: 'grey', label: t("ui.asmScan.awaitingCompletion", null, "等待完成") },
+    pending: { color: 'cyan', label: t("ui.asmScan.awaitingLocalStorage", null, "待本地化") },
+    syncing: { color: 'blue', label: t("ui.asmScan.savingLocally", null, "本地化中") },
+    completed: { color: 'green', label: t("ui.asmScan.storedLocally", null, "已本地化") },
+    partial: { color: 'amber', label: t("ui.asmScan.partiallyComplete", null, "部分完成") },
+    failed: { color: 'red', label: t("ui.asmScan.synchronizationFailed", null, "同步失败") }
+}));
 
 export function syncStatusMeta(status) {
     const key = String(status || '').toLowerCase();
-    return SYNC_STATUS_META[key] || { color: 'grey', label: status || '未知' };
+    return getSyncStatusMeta()[key] || { color: 'grey', label: status || translate("tasks.unknown", null, "未知") };
 }
 
-export const CONTINUATION_STATUS_META = {
-    waiting: { color: 'cyan', label: '等待扫描与本地化' },
-    ready: { color: 'blue', label: '就绪待投递' },
-    queued: { color: 'blue', label: '等待当前回合空闲' },
-    running: { color: 'indigo', label: '正在续跑 Agent' },
-    retry: { color: 'amber', label: '等待重试' },
-    completed: { color: 'green', label: '已唤醒完成' },
-    agent_consumed: { color: 'teal', label: 'Agent 已主动读取' },
-    user_stopped: { color: 'amber', label: '用户停止对话已取消' },
-    cancelled: { color: 'grey', label: '扫描终止已取消' },
-    failed: { color: 'red', label: '唤醒失败' }
-};
+export const getContinuationStatusMeta = localized(t => ({
+    waiting: { color: 'cyan', label: t("ui.asmScan.awaitingScanAndLocalStorage", null, "等待扫描与本地化") },
+    ready: { color: 'blue', label: t("ui.asmScan.readyForDelivery", null, "就绪待投递") },
+    queued: { color: 'blue', label: t("ui.asmScan.waitingForTheCurrentTurnToFinish", null, "等待当前回合空闲") },
+    running: { color: 'indigo', label: t("ui.asmScan.resumingAgent", null, "正在续跑 Agent") },
+    retry: { color: 'amber', label: t("ui.asmScan.awaitingRetry", null, "等待重试") },
+    completed: { color: 'green', label: t("ui.asmScan.resumeCompleted", null, "已唤醒完成") },
+    agent_consumed: { color: 'teal', label: t("ui.asmScan.alreadyReadByTheAgent", null, "Agent 已主动读取") },
+    user_stopped: { color: 'amber', label: t("ui.asmScan.cancelledBecauseTheUserStoppedTheConversation", null, "用户停止对话已取消") },
+    cancelled: { color: 'grey', label: t("ui.asmScan.cancelledBecauseScanningStopped", null, "扫描终止已取消") },
+    failed: { color: 'red', label: t("ui.asmScan.failedToResume", null, "唤醒失败") }
+}));
 
 export function continuationStatusMeta(status) {
     const key = String(status || '').toLowerCase();
-    return CONTINUATION_STATUS_META[key] || { color: 'grey', label: status || '未知' };
+    return getContinuationStatusMeta()[key] || { color: 'grey', label: status || translate("tasks.unknown", null, "未知") };
 }
 
-export const RESOURCE_STATUS_META = {
-    connected: { color: 'green', label: '连接正常' },
-    ok: { color: 'green', label: '连接正常' },
-    error: { color: 'red', label: '连接异常' },
-    failed: { color: 'red', label: '连接异常' },
-    unknown: { color: 'grey', label: '未测试' }
-};
+export const getResourceStatusMeta = localized(t => ({
+    connected: { color: 'green', label: t("ui.asmScan.connectionHealthy", null, "连接正常") },
+    ok: { color: 'green', label: t("ui.asmScan.connectionHealthy", null, "连接正常") },
+    error: { color: 'red', label: t("ui.asmScan.connectionError", null, "连接异常") },
+    failed: { color: 'red', label: t("ui.asmScan.connectionError", null, "连接异常") },
+    unknown: { color: 'grey', label: t("ui.asmScan.notTested", null, "未测试") }
+}));
 
 export function resourceStatusMeta(status, enabled = true) {
-    if (!enabled) return { color: 'grey', label: '已停用' };
+    if (!enabled) return { color: 'grey', label: translate("toolGuard.ruleOff", null, "已停用") };
     const key = String(status || '').toLowerCase();
-    return RESOURCE_STATUS_META[key] || { color: 'grey', label: status || '未测试' };
+    return getResourceStatusMeta()[key] || { color: 'grey', label: status || translate("ui.asmScan.notTested", null, "未测试") };
 }
 
-export const PRESET_META = {
-    quick_discovery: { color: 'cyan', badge: '低负载' },
-    information_collection: { color: 'blue', badge: '信息收集' },
-    vulnerability_assessment: { color: 'orange', badge: '漏洞巡检' },
-    full_scan: { color: 'red', badge: '全量扫描' }
-};
+export const getPresetMeta = localized(t => ({
+    quick_discovery: { color: 'cyan', badge: t("ui.asmScan.lowLoad", null, "低负载") },
+    information_collection: { color: 'blue', badge: t("nav.infoCollect", null, "信息收集") },
+    vulnerability_assessment: { color: 'orange', badge: t("ui.asmScan.vulnerabilityInspection", null, "漏洞巡检") },
+    full_scan: { color: 'red', badge: t("ui.asmScan.fullScan", null, "全量扫描") }
+}));
 
 export const DEFAULT_TASK_CENTER_PROMPT = `ASM 扫描结果已完成并已本地化。
 平台：{{provider}}

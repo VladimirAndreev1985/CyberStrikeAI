@@ -38,11 +38,11 @@ export function MonitorStats({ summary, loading, avgMs = null, avgSamples = 0 })
                 },
                 {
                     id: 'avg',
-                    label: '平均耗时',
+                    label: t("ui.mcpMonitor.averageDuration", null, "平均耗时"),
                     value: avgMs === null ? '—' : formatDurationMs(avgMs),
                     detail: avgSamples > 0
-                        ? `按当前页 ${avgSamples} 条计时记录估算`
-                        : '当前页暂无可计时的执行记录',
+                        ? t("ui.mcpMonitor.estimatedFromTimedRecordsOnThisPage", { v0: (avgSamples) }, "按当前页 {{v0}} 条计时记录估算")
+                        : t("ui.mcpMonitor.noTimedExecutionRecordsOnThisPage", null, "当前页暂无可计时的执行记录"),
                     loading
                 },
                 {
@@ -73,7 +73,7 @@ export function ToolRankCard({ topTools, loading, onFilterTool, activeTool }) {
             displayName: toolDisplayName(item.toolName),
             rate: denominator > 0 ? success / denominator : null
         };
-    }), [topTools]);
+    }), [topTools, t]);
 
     const columns = [
         {

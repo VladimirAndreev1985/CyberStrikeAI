@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Banner, Button, Card, Form, Typography } from '@douyinfe/semi-ui';
+import { Banner, Button, Card, Form, Select, Typography } from '@douyinfe/semi-ui';
 import { IconArticle, IconBranch, IconBriefcase, IconLock, IconShield, IconUser } from '@douyinfe/semi-icons';
 import { useAuth } from '../lib/auth';
-import { useT } from '../lib/i18n';
+import { LANGUAGES, useI18n, useT } from '../lib/i18n';
+import { loginErrorMessage } from '../lib/login-labels';
 import { errorMessage } from '../lib/http';
 
 const { Title, Text, Paragraph } = Typography;
@@ -10,6 +11,7 @@ const { Title, Text, Paragraph } = Typography;
 export default function LoginPage() {
     const { login } = useAuth();
     const t = useT();
+    const { lang, setLanguage } = useI18n();
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
@@ -46,10 +48,15 @@ export default function LoginPage() {
             </section>
             <section className="cs-login-form-panel">
                 <Card className="cs-login-card" bordered={false}>
+                    <div className="cs-login-language">
+                        <span id="cs-login-language-label">{t('login.language')}</span>
+                        <Select aria-labelledby="cs-login-language-label" value={lang} onChange={setLanguage}
+                            optionList={LANGUAGES.map(item => ({ value: item.id, label: item.label }))} />
+                    </div>
                     <Title heading={2} className="cs-login-form-heading">{t('login.welcome', null, '欢迎回来')}</Title>
                     <Text type="tertiary">{t('login.welcomeHint', null, '登录你的安全工作台，继续探索。')}</Text>
                     <Form onSubmit={submit} className="cs-login-form">
-                        {error && <Banner type="danger" description={error} closeIcon={null} className="cs-error-banner" />}
+                        {error && <Banner type="danger" description={loginErrorMessage(error, t)} closeIcon={null} className="cs-error-banner" />}
                         <Form.Input
                             field="username"
                             label={t('login.username', null, '用户名')}

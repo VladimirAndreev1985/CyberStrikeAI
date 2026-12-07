@@ -1,15 +1,16 @@
+import { translate, localized } from '../../lib/i18n-core.js';
 /** MCP 管理页共用展示映射。 */
 
-export const CONNECTION_STATUS = {
-    connected: { color: 'green', label: '已连接' },
-    connecting: { color: 'blue', label: '连接中' },
-    disconnected: { color: 'amber', label: '未连接' },
-    disabled: { color: 'grey', label: '已停用' },
-    error: { color: 'red', label: '连接失败' }
-};
+export const getConnectionStatus = localized(t => ({
+    connected: { color: 'green', label: t("mcp.connected", null, "已连接") },
+    connecting: { color: 'blue', label: t("ui.mcpManagement.connecting", null, "连接中") },
+    disconnected: { color: 'amber', label: t("mcp.disconnected", null, "未连接") },
+    disabled: { color: 'grey', label: t("toolGuard.ruleOff", null, "已停用") },
+    error: { color: 'red', label: t("mcp.connectionFailed", null, "连接失败") }
+}));
 
 export function connectionMeta(status) {
-    return CONNECTION_STATUS[String(status || '').toLowerCase()] || { color: 'grey', label: status || '未知' };
+    return getConnectionStatus()[String(status || '').toLowerCase()] || { color: 'grey', label: status || translate("tasks.unknown", null, "未知") };
 }
 
 export function transportOf(config) {
@@ -25,7 +26,7 @@ export function toolKeyOf(tool) {
 
 export function sourceLabel(tool) {
     if (!tool) return '—';
-    return tool.is_external ? `外部 · ${tool.external_mcp || '未知'}` : '内置';
+    return tool.is_external ? translate("ui.mcpManagement.external", { v0: (tool.external_mcp || translate("tasks.unknown", null, "未知")) }, "外部 · {{v0}}") : translate("ui.mcpManagement.builtIn", null, "内置");
 }
 
 export function parseToolListInput(text) {

@@ -1,3 +1,4 @@
+import { translate } from '../../../lib/i18n-core.js';
 /**
  * 知识库设置（knowledge 段）：启用开关、嵌入模型（Embedding）配置与连通性测试、
  * 检索参数（Top-K / 阈值 / MultiQuery / Rerank）以及索引构建分块限流配置。
@@ -65,11 +66,11 @@ function parseNonNegInt(raw, labelText) {
     const trimmed = String(raw ?? '').trim();
     if (!trimmed) return 0;
     if (!/^\d+$/.test(trimmed)) {
-        throw new Error(`${labelText}请输入非负整数`);
+        throw new Error(translate("ui.settings.enterANonNegativeIntegerFor", { v0: (labelText) }, "{{v0}}请输入非负整数"));
     }
     const num = Number(trimmed);
     if (!Number.isSafeInteger(num) || num < 0) {
-        throw new Error(`${labelText}请输入有效的非负整数`);
+        throw new Error(translate("ui.settings.enterAValidNonNegativeIntegerFor", { v0: (labelText) }, "{{v0}}请输入有效的非负整数"));
     }
     return num;
 }
@@ -169,11 +170,11 @@ export default function KnowledgeSection() {
         const rawThreshold = String(form.similarity_threshold ?? '').trim();
         const threshold = rawThreshold === '' ? 0.4 : Number(rawThreshold);
         if (!Number.isFinite(threshold) || threshold < 0 || threshold > 1) {
-            throw new Error('相似度阈值请输入 0 到 1 之间的数值（例如 0.4）');
+            throw new Error(t("ui.settings.similarityThresholdMustBeBetween0And", null, "相似度阈值请输入 0 到 1 之间的数值（例如 0.4）"));
         }
         const maxQueries = parseNonNegInt(form.multi_query_max_queries, t('settingsBasic.multiQueryMaxQueries', null, 'MultiQuery 改写变体上限'));
         if (maxQueries > 8) {
-            throw new Error('MultiQuery 改写变体上限最大为 8（留空使用默认 4，填 1 跳过改写）');
+            throw new Error(t("ui.settings.multiqueryAllowsUpTo8QueryVariants", null, "MultiQuery 改写变体上限最大为 8（留空使用默认 4，填 1 跳过改写）"));
         }
         const subIndexes = String(form.sub_indexes || '')
             .split(/[,\n\r]+/)
@@ -240,7 +241,7 @@ export default function KnowledgeSection() {
         if (locked || !dirty) return;
         setSaveError(null);
         if (form.enabled && !form.embedding_model.trim()) {
-            setSaveError(new Error('启用知识库时请填写嵌入模型名称（例如 text-embedding-v4 或 text-embedding-3-small）'));
+            setSaveError(new Error(t("ui.settings.enterAnEmbeddingModelWhenEnablingKnowledge", null, "启用知识库时请填写嵌入模型名称（例如 text-embedding-v4 或 text-embedding-3-small）")));
             return;
         }
         let payload;
@@ -254,7 +255,7 @@ export default function KnowledgeSection() {
         try {
             await api.put('/config', { knowledge: payload });
             setDraft({});
-            await applyConfig('知识库配置已保存并应用');
+            await applyConfig(t("ui.settings.knowledgeConfigurationSavedAndApplied", null, "知识库配置已保存并应用"));
             await configRes.reload({ silent: true });
         } catch (error) {
             setSaveError(error);
@@ -277,7 +278,7 @@ export default function KnowledgeSection() {
     const testEmbedding = async () => {
         if (locked) return;
         if (!form.embedding_model.trim()) {
-            setProbe({ key: 'embedding', payload: null, error: new Error('请先填写嵌入模型名称') });
+            setProbe({ key: 'embedding', payload: null, error: new Error(t("ui.settings.enterAnEmbeddingModelFirst", null, "请先填写嵌入模型名称")) });
             return;
         }
         setBusy('embedding');
@@ -341,13 +342,11 @@ export default function KnowledgeSection() {
                             {dirty && <Tag color="amber" size="small">{t('settings.unsaved', null, '有未保存修改')}</Tag>}
                         </Space>
                     )}
-                    description="开启后将自动初始化向量知识库并向智能体挂载 search_knowledge_base 检索工具。启用保存后，可前往「知识管理」新增知识条目并构建索引。"
+                    description={t("ui.settings.enablingInitializesTheVectorKnowledgeBaseAnd", null, "开启后将自动初始化向量知识库并向智能体挂载 search_knowledge_base 检索工具。启用保存后，可前往「知识管理」新增知识条目并构建索引。")}
                     className="settings-knowledge-panel"
                     extra={(
                         <Space wrap>
-                            <Button onClick={() => navigate('/knowledge-management')}>
-                                前往知识管理
-                            </Button>
+                            <Button onClick={() => navigate('/knowledge-management')}>{t("ui.settings.openKnowledgeManagement", null, "前往知识管理")}</Button>
                             {canWrite ? (
                                 <>
                                     {dirty && (
@@ -380,7 +379,7 @@ export default function KnowledgeSection() {
                         />
                         <div className="settings-switch-copy">
                             <Text strong>{t('settingsBasic.enableKnowledge', null, '启用知识检索功能')}</Text>
-                            <Hint>保存并应用后立即在线生效，无需重启服务。</Hint>
+                            <Hint>{t("ui.settings.saveAndApplyTakesEffectImmediatelyWithout", null, "保存并应用后立即在线生效，无需重启服务。")}</Hint>
                         </div>
                     </div>
 
@@ -404,7 +403,7 @@ export default function KnowledgeSection() {
                                 type="info"
                                 bordered
                                 closeIcon={null}
-                                description="提示：当前默认 AI 通道（如 DeepSeek 官方或 Claude 接口）通常不提供 OpenAI 兼容的 /embeddings 向量接口。启用知识库时，请在此处填写独立的向量服务地址与密钥（如阿里云百炼 DashScope、OpenAI、SiliconFlow 或本地 Ollama / vLLM）。"
+                                description={t("ui.settings.somePrimaryAiChannelsSuchAsNative", null, "提示：当前默认 AI 通道（如 DeepSeek 官方或 Claude 接口）通常不提供 OpenAI 兼容的 /embeddings 向量接口。启用知识库时，请在此处填写独立的向量服务地址与密钥（如阿里云百炼 DashScope、OpenAI、SiliconFlow 或本地 Ollama / vLLM）。")}
                             />
                         )}
                         <div className="settings-vision-grid">
@@ -435,8 +434,8 @@ export default function KnowledgeSection() {
                                     onChange={value => update('embedding_base_url', value)}
                                     readOnly={locked}
                                     placeholder={!mainIsClaude && fallbackChannel.openai.base_url
-                                        ? `留空复用默认通道（${fallbackChannel.openai.base_url}）`
-                                        : '例如 https://dashscope.aliyuncs.com/compatible-mode/v1'}
+                                        ? t("ui.settings.leaveEmptyToReuseTheDefaultChannel", { v0: (fallbackChannel.openai.base_url) }, "留空复用默认通道（{{v0}}）")
+                                        : t("ui.settings.forExampleHttpsDashscopeAliyuncsComCompatible", null, "例如 https://dashscope.aliyuncs.com/compatible-mode/v1")}
                                 />
                             </label>
                             <label className="settings-field">
@@ -457,9 +456,7 @@ export default function KnowledgeSection() {
                                 loading={busy === 'embedding'}
                                 disabled={!canWrite || saving || (Boolean(busy) && busy !== 'embedding')}
                                 onClick={testEmbedding}
-                            >
-                                测试嵌入模型
-                            </Button>
+                            >{t("ui.settings.testEmbeddingModel", null, "测试嵌入模型")}</Button>
                             <Button
                                 loading={busy === 'list'}
                                 disabled={!canWrite || saving || (Boolean(busy) && busy !== 'list')}
@@ -478,7 +475,7 @@ export default function KnowledgeSection() {
                                         items={[
                                             { label: t('settingsProbe.result', null, '测试结果'), value: <Tag color="green">{t('settingsBasic.testSuccess', null, '连接成功')}</Tag> },
                                             { label: t('settingsBasic.modelName', null, '模型名称'), value: probe.payload.model || form.embedding_model || '—' },
-                                            { label: '向量维度', value: probe.payload.dimensions ? `${probe.payload.dimensions} 维` : '—' },
+                                            { label: t("ui.settings.vectorDimensions", null, "向量维度"), value: probe.payload.dimensions ? t("ui.settings.dimensions", { v0: (probe.payload.dimensions) }, "{{v0}} 维") : '—' },
                                             {
                                                 label: t('settingsProbe.latency', null, '响应耗时'),
                                                 value: probe.payload.latency_ms != null
@@ -575,7 +572,7 @@ export default function KnowledgeSection() {
                             {applyPending && (
                                 <Banner type="warning" bordered closeIcon={null} description={(
                                     <Space wrap>
-                                        <span>知识库配置已写入 config.yaml，但动态应用失败（请检查嵌入模型配置或密钥）。</span>
+                                        <span>{t("ui.settings.knowledgeConfigurationWasWrittenToConfigYaml", null, "知识库配置已写入 config.yaml，但动态应用失败（请检查嵌入模型配置或密钥）。")}</span>
                                         <Button size="small" disabled={locked} onClick={retryApply}>
                                             {t('settingsProbe.retryApply', null, '重试应用')}
                                         </Button>
@@ -691,15 +688,15 @@ export default function KnowledgeSection() {
                                     />
                                 </div>
                                 {[
-                                    ['chunk_size', 'chunkSize', '分块大小（Chunk Size）', '512'],
-                                    ['chunk_overlap', 'chunkOverlap', '分块重叠（Chunk Overlap）', '50'],
-                                    ['max_chunks_per_item', 'maxChunksPerItem', '单个知识项最大块数', '0'],
-                                    ['batch_size', 'batchSize', '嵌入批大小', '64'],
-                                    ['request_timeout_seconds', 'requestTimeoutSeconds', '嵌入 HTTP 超时（秒）', '120'],
-                                    ['max_rpm', 'maxRpm', '每分钟最大请求数（Max RPM）', '0'],
-                                    ['rate_limit_delay_ms', 'rateLimitDelay', '请求间隔延迟（毫秒）', '0'],
-                                    ['max_retries', 'maxRetries', '最大重试次数', '3'],
-                                    ['retry_delay_ms', 'retryDelay', '重试间隔（毫秒）', '1000']
+                                    ['chunk_size', 'chunkSize', t("settingsBasic.chunkSize", null, "分块大小（Chunk Size）"), '512'],
+                                    ['chunk_overlap', 'chunkOverlap', t("settingsBasic.chunkOverlap", null, "分块重叠（Chunk Overlap）"), '50'],
+                                    ['max_chunks_per_item', 'maxChunksPerItem', t("settingsBasic.maxChunksPerItem", null, "单个知识项最大块数"), '0'],
+                                    ['batch_size', 'batchSize', t("settingsBasic.batchSize", null, "嵌入批大小"), '64'],
+                                    ['request_timeout_seconds', 'requestTimeoutSeconds', t("settingsBasic.requestTimeoutSeconds", null, "嵌入 HTTP 超时（秒）"), '120'],
+                                    ['max_rpm', 'maxRpm', t("settingsBasic.maxRpm", null, "每分钟最大请求数（Max RPM）"), '0'],
+                                    ['rate_limit_delay_ms', 'rateLimitDelay', t("settingsBasic.rateLimitDelay", null, "请求间隔延迟（毫秒）"), '0'],
+                                    ['max_retries', 'maxRetries', t("settingsBasic.maxRetries", null, "最大重试次数"), '3'],
+                                    ['retry_delay_ms', 'retryDelay', t("settingsBasic.retryDelay", null, "重试间隔（毫秒）"), '1000']
                                 ].map(([field, key, fallback, placeholder]) => (
                                     <label key={field} className="settings-field">
                                         <Text type="tertiary" size="small">{t('settingsBasic.' + key, null, fallback)}</Text>

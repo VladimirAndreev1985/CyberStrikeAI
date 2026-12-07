@@ -67,7 +67,7 @@ export default function RobotAlerts() {
         {(bindings.data?.bindings || []).map(binding => <Space key={binding.id} wrap>
             <Typography.Text>{binding.platform} · {binding.external_user_hint}</Typography.Text>
             <Tag size="small" color={binding.alerts_only ? 'amber' : 'blue'}>
-                {binding.alerts_only ? '仅接收提醒' : '完整权限'}
+                {binding.alerts_only ? t("ui.shared.alertsOnly", null, "仅接收提醒") : t("ui.shared.fullPermissions", null, "完整权限")}
             </Tag>
             <Button size="small" onClick={() => unbind(binding)}>{t('robotAlerts.unbind')}</Button>
         </Space>)}
@@ -75,16 +75,14 @@ export default function RobotAlerts() {
             <Button disabled={busy} onClick={() => issueCode(true)}>
                 {t('vulnerabilityPage.alertBindAction', null, '绑定接收账号')}
             </Button>
-            <Button type="primary" disabled={busy} onClick={() => issueCode(false)}>
-                绑定机器人账号
-            </Button>
+            <Button type="primary" disabled={busy} onClick={() => issueCode(false)}>{t("ui.shared.linkBotAccount", null, "绑定机器人账号")}</Button>
         </Space>
         {code && <div>
             <p>{t('robotAlerts.instructions', { code: code.code })}</p>
             <Space wrap>
                 <CopyButton text={code.code} />
                 <Tag size="small" color={code.alertsOnly ? 'amber' : 'blue'}>
-                    {code.alertsOnly ? '仅接收漏洞提醒' : '继承当前用户 RBAC 权限'}
+                    {code.alertsOnly ? t("ui.shared.vulnerabilityAlertsOnly", null, "仅接收漏洞提醒") : t("ui.shared.inheritCurrentUserRbacPermissions", null, "继承当前用户 RBAC 权限")}
                 </Tag>
             </Space>
             <div>

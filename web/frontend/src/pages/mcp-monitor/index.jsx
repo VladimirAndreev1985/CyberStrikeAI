@@ -113,7 +113,7 @@ export default function McpMonitorPage() {
     const requestDelete = useCallback(record => {
         confirmAction({
             title: t('mcpMonitor.deleteExecTitle', null, '删除此执行记录'),
-            content: `确定删除 ${toolDisplayName(record.toolName) || '该'} 的执行记录？此操作不可恢复。`,
+            content: t("ui.mcpMonitor.deleteTheExecutionRecordForThisCannot", { v0: (toolDisplayName(record.toolName) || t("ui.mcpMonitor.thisTool", null, "该")) }, "确定删除 {{v0}} 的执行记录？此操作不可恢复。"),
             okText: t('common.delete', null, '删除'),
             onOk: async () => {
                 try {
@@ -141,16 +141,16 @@ export default function McpMonitorPage() {
             names = [];
         }
         const nameHint = names.length
-            ? `涉及工具：${names.slice(0, 3).join('、')}${names.length > 3 ? ' 等' : ''}。`
+            ? t("ui.mcpMonitor.toolsInvolved", { v0: (names.slice(0, 3).join('、')), v1: (names.length > 3 ? t("ui.mcpMonitor.andOthers", null, " 等") : '') }, "涉及工具：{{v0}}{{v1}}。")
             : '';
         confirmAction({
             title: t('mcpMonitor.batchDeleteConfirm', { count: selected.length }, `确定删除选中的 ${selected.length} 条执行记录？`),
-            content: `${nameHint}此操作不可恢复。`,
+            content: t("ui.mcpMonitor.thisCannotBeUndone", { v0: (nameHint) }, "{{v0}}此操作不可恢复。"),
             okText: t('common.delete', null, '删除'),
             onOk: async () => {
                 try {
                     await api.del('/monitor/executions', { body: { ids: selected } });
-                    toastSuccess(`已删除 ${selected.length} 条执行记录`);
+                    toastSuccess(t("ui.mcpMonitor.deletedExecutionRecords", { v0: (selected.length) }, "已删除 {{v0}} 条执行记录"));
                     setSelected([]);
                     reloadAll();
                 } catch (error) {
@@ -184,7 +184,7 @@ export default function McpMonitorPage() {
 
     const description = retentionDays > 0
         ? t('mcpMonitor.retentionHint', { days: retentionDays }, `执行记录保留 ${retentionDays} 天，失败与拦截调用单独标记。`)
-        : '统计全部 MCP 工具调用，失败与拦截调用单独标记。';
+        : t("ui.mcpMonitor.statisticsForAllMcpToolCallsWith", null, "统计全部 MCP 工具调用，失败与拦截调用单独标记。");
 
     return (
         <div className="mcp-monitor-page">

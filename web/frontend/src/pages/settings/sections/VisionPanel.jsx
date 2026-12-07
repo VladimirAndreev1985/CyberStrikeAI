@@ -132,10 +132,10 @@ export default function VisionPanel({ config, canWrite, reloadConfig, focused })
     }
 
     const detailOptions = [
-        { value: '', label: '默认（low）' },
-        { value: 'auto', label: 'auto（自动）' },
-        { value: 'low', label: 'low（省流快速）' },
-        { value: 'high', label: 'high（高清细节）' }
+        { value: '', label: t("ui.settings.defaultLow", null, "默认（low）") },
+        { value: 'auto', label: t("ui.settings.autoAutomatic", null, "auto（自动）") },
+        { value: 'low', label: t("ui.settings.lowFastAndEconomical", null, "low（省流快速）") },
+        { value: 'high', label: t("ui.settings.highHighDetail", null, "high（高清细节）") }
     ];
 
     const update = (field, value) => {
@@ -175,7 +175,7 @@ export default function VisionPanel({ config, canWrite, reloadConfig, focused })
             parsedNums[key] = num;
         }
         if (parsedNums.jpeg_quality > 100) {
-            throw new Error('JPEG 质量需在 1 ~ 100 之间（留空或 0 使用默认 82）');
+            throw new Error(t("ui.settings.jpegQualityMustBe1100Empty", null, "JPEG 质量需在 1 ~ 100 之间（留空或 0 使用默认 82）"));
         }
         return {
             enabled: Boolean(form.enabled),
@@ -288,7 +288,7 @@ export default function VisionPanel({ config, canWrite, reloadConfig, focused })
     const statusTag = form.enabled
         ? (form.model.trim()
             ? <Tag color="green" size="small">{`${t('common.enabled', null, '已启用')} · ${form.model.trim()}`}</Tag>
-            : <Tag color="amber" size="small">待填写模型</Tag>)
+            : <Tag color="amber" size="small">{t("ui.settings.modelNotSet", null, "待填写模型")}</Tag>)
         : <Tag color="grey" size="small">{t('common.disabled', null, '未启用')}</Tag>;
 
     const listedModels = probe.key === 'list' && Array.isArray(probe.payload?.models) ? probe.payload.models : [];
@@ -303,7 +303,7 @@ export default function VisionPanel({ config, canWrite, reloadConfig, focused })
                         {dirty && <Tag color="amber" size="small">{t('settings.unsaved', null, '有未保存修改')}</Tag>}
                     </Space>
                 )}
-                description="当主对话模型不支持图片识别（如纯文本推理模型），或安全测试中需要识别本地截图、验证码图片时，开启后将挂载 analyze_image 工具，由独立视觉模型代为识图并仅向主模型返回文字摘要。"
+                description={t("ui.settings.whenThePrimaryChatModelCannotRecognize", null, "当主对话模型不支持图片识别（如纯文本推理模型），或安全测试中需要识别本地截图、验证码图片时，开启后将挂载 analyze_image 工具，由独立视觉模型代为识图并仅向主模型返回文字摘要。")}
                 className="settings-vision-panel"
                 extra={canWrite ? (
                     <Space wrap>
@@ -318,9 +318,7 @@ export default function VisionPanel({ config, canWrite, reloadConfig, focused })
                             loading={saving}
                             disabled={!dirty || Boolean(busy)}
                             onClick={save}
-                        >
-                            保存视觉模型
-                        </Button>
+                        >{t("ui.settings.saveVisionModel", null, "保存视觉模型")}</Button>
                     </Space>
                 ) : (
                     <Tag color="grey" size="small">{t('settingsProbe.channelReadOnly', null, '只读')}</Tag>
@@ -367,7 +365,7 @@ export default function VisionPanel({ config, canWrite, reloadConfig, focused })
                             onChange={value => update('base_url', value)}
                             readOnly={locked}
                             placeholder={fallbackChannel.openai.base_url
-                                ? `留空复用默认通道（${fallbackChannel.openai.base_url}）`
+                                ? t("ui.settings.leaveEmptyToReuseTheDefaultChannel", { v0: (fallbackChannel.openai.base_url) }, "留空复用默认通道（{{v0}}）")
                                 : t('settingsBasic.visionBaseUrlPlaceholder', null, '留空则复用 OpenAI Base URL')}
                         />
                     </label>
@@ -389,7 +387,7 @@ export default function VisionPanel({ config, canWrite, reloadConfig, focused })
                         {applyPending && (
                             <Banner type="warning" bordered closeIcon={null} description={(
                                 <Space wrap>
-                                    <span>视觉模型配置已写入，但应用失败。</span>
+                                    <span>{t("ui.settings.visionConfigurationSavedButApplyingItFailed", null, "视觉模型配置已写入，但应用失败。")}</span>
                                     <Button size="small" disabled={locked} onClick={retryApply}>
                                         {t('settingsProbe.retryApply', null, '重试应用')}
                                     </Button>
@@ -489,12 +487,12 @@ export default function VisionPanel({ config, canWrite, reloadConfig, focused })
                                 />
                             </div>
                             {[
-                                ['timeout_seconds', 'visionTimeout', '超时（秒）', '60'],
-                                ['max_image_bytes', 'visionMaxImageBytes', '原始文件上限（字节）', '5242880'],
-                                ['max_dimension', 'visionMaxDimension', '长边缩放像素', '2048'],
-                                ['jpeg_quality', 'visionJpegQuality', 'JPEG 质量', '82'],
-                                ['max_payload_bytes', 'visionMaxPayloadBytes', '送 API 体积上限（字节）', '524288'],
-                                ['skip_preprocess_below_bytes', 'visionSkipPreprocessBytes', '低于该字节可原图直传', '2097152']
+                                ['timeout_seconds', 'visionTimeout', t("settingsBasic.visionTimeout", null, "超时（秒）"), '60'],
+                                ['max_image_bytes', 'visionMaxImageBytes', t("settingsBasic.visionMaxImageBytes", null, "原始文件上限（字节）"), '5242880'],
+                                ['max_dimension', 'visionMaxDimension', t("settingsBasic.visionMaxDimension", null, "长边缩放像素"), '2048'],
+                                ['jpeg_quality', 'visionJpegQuality', t("settingsBasic.visionJpegQuality", null, "JPEG 质量"), '82'],
+                                ['max_payload_bytes', 'visionMaxPayloadBytes', t("settingsBasic.visionMaxPayloadBytes", null, "送 API 体积上限（字节）"), '524288'],
+                                ['skip_preprocess_below_bytes', 'visionSkipPreprocessBytes', t("settingsBasic.visionSkipPreprocessBytes", null, "低于该字节可原图直传"), '2097152']
                             ].map(([field, key, fallback, placeholder]) => (
                                 <label key={field} className="settings-field">
                                     <Text type="tertiary" size="small">{t('settingsBasic.' + key, null, fallback)}</Text>

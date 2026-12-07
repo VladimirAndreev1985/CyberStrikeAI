@@ -1,3 +1,4 @@
+import { translate } from '../lib/i18n-core.js';
 /**
  * 共享展示组件：页面骨架、指标卡、表格、空状态、标签、Markdown 与 JSON 视图。
  * 业务页面统一使用这些组件，避免各页重复写样式。
@@ -10,7 +11,7 @@ import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import { IconChevronDown, IconChevronUp, IconCopy, IconInbox, IconRefresh } from '@douyinfe/semi-icons';
 import { useT } from '../lib/i18n';
-import { SEVERITY_LABEL, SEVERITY_ORDER, severityColor, statusColor } from '../lib/format';
+import { getSeverityLabel, SEVERITY_ORDER, severityColor, statusColor } from '../lib/format';
 import { errorMessage } from '../lib/http';
 
 const { Title, Text, Paragraph } = Typography;
@@ -23,7 +24,7 @@ export function toastWarning(content) {
     Toast.warning({ content, duration: 3 });
 }
 
-export function toastError(error, fallback = '操作失败') {
+export function toastError(error, fallback = translate("mcp.operationFailed", null, "操作失败")) {
     Toast.error({ content: errorMessage(error, fallback), duration: 4 });
 }
 
@@ -153,11 +154,12 @@ export function ErrorBanner({ error, onRetry }) {
 }
 
 export function SeverityTag({ severity, size = 'small' }) {
+    const t = useT();
     const key = String(severity || '').toLowerCase();
     return (
         <Tag size={size} color={severityColor(key)} shape="circle" className="cs-severity-tag"
             data-severity={SEVERITY_ORDER.includes(key) ? key : undefined}>
-            {SEVERITY_LABEL[key] || severity || '—'}
+            {getSeverityLabel(t)[key] || severity || '—'}
         </Tag>
     );
 }
@@ -232,11 +234,11 @@ export function KeyValueList({ items, columns = 2 }) {
     );
 }
 
-export function confirmAction({ title, content, okText, cancelText = '取消', danger = true, onOk }) {
+export function confirmAction({ title, content, okText, cancelText = translate("common.cancel", null, "取消"), danger = true, onOk }) {
     Modal.confirm({
         title,
         content,
-        okText: okText || '确定',
+        okText: okText || translate("common.ok", null, "确定"),
         cancelText,
         okButtonProps: danger ? { type: 'danger' } : undefined,
         onOk

@@ -1,3 +1,4 @@
+import { roleDisplayName, roleDisplayDescription } from '../../lib/built-in-roles';
 import { useMemo, useState } from 'react';
 import { Button, Input, Space, Tag, Typography } from '@douyinfe/semi-ui';
 import { IconDelete, IconEdit, IconPlus, IconRefresh, IconSearch } from '@douyinfe/semi-icons';
@@ -36,27 +37,27 @@ export default function RolesManagementPage() {
         if (!search.trim()) return list;
         const needle = search.trim().toLowerCase();
         return list.filter(role =>
-            [role.name, role.description, role.workflow_id].some(value => String(value || '').toLowerCase().includes(needle))
+            [role.name, role.description, role.workflow_id, roleDisplayName(role.name, t), roleDisplayDescription(role, t)].some(value => String(value || '').toLowerCase().includes(needle))
         );
-    }, [roles.data, search]);
+    }, [roles.data, search, t]);
 
     const remove = role => confirmAction({
-        title: `删除角色「${role.name}」？`,
-        content: '已绑定该角色的对话将失去对应提示词与工具配置。',
+        title: t("ui.platformRbac.deleteRole", { v0: (roleDisplayName(role.name, t)) }, "删除角色「{{v0}}」？"),
+        content: t("ui.rolesManagement.conversationsUsingThisRoleWillLoseIts", null, "已绑定该角色的对话将失去对应提示词与工具配置。"),
         onOk: async () => {
             try {
                 await api.del(`/roles/${encodeURIComponent(role.name)}`);
-                toastSuccess('已删除');
+                toastSuccess(t("agentsPage.deleteOk", null, "已删除"));
                 roles.reload();
             } catch (error) {
-                toastError(error, '删除角色失败');
+                toastError(error, t("rbac.errors.deleteRoleFailed", null, "删除角色失败"));
             }
         }
     });
 
     const columns = [
         {
-            title: '角色', dataIndex: 'name', render: (value, record) => {
+            title: t("dashboard.rolesLabel", null, "角色"), dataIndex: 'name', render: (value, record) => {
                 const isDefault = value === DEFAULT_ROLE_NAME;
                 const icon = formatRoleIcon(record.icon) || (isDefault ? '🔵' : '👤');
                 return (
@@ -64,12 +65,12 @@ export default function RolesManagementPage() {
                         <span className="cs-role-icon-badge" aria-hidden="true">{icon}</span>
                         <Space vertical spacing={0} align="start">
                             <Space spacing={6}>
-                                <Text strong>{value}</Text>
-                                {isDefault && <Tag size="small" color="blue">默认</Tag>}
-                                {record.enabled === false && <Tag size="small" color="grey">已停用</Tag>}
+                                <Text strong>{roleDisplayName(value, t)}</Text>
+                                {isDefault && <Tag size="small" color="blue">{t("chat.defaultRole", null, "默认")}</Tag>}
+                                {record.enabled === false && <Tag size="small" color="grey">{t("toolGuard.ruleOff", null, "已停用")}</Tag>}
                             </Space>
                             <Text type="tertiary" ellipsis={{ showTooltip: true }} style={{ maxWidth: 460 }}>
-                                {record.description || '—'}
+                                {roleDisplayDescription(record, t) || '—'}
                             </Text>
                         </Space>
                     </div>
@@ -77,10 +78,10 @@ export default function RolesManagementPage() {
             }
         },
         {
-            title: '工具', dataIndex: 'tools', width: 260,
+            title: t("hitl.colTool", null, "工具"), dataIndex: 'tools', width: 260,
             render: (value, record) => {
                 if (record.name === DEFAULT_ROLE_NAME) {
-                    return <Text type="tertiary">全部工具</Text>;
+                    return <Text type="tertiary">{t("ui.rolesManagement.allTools", null, "全部工具")}</Text>;
                 }
                 return Array.isArray(value) && value.length
                     ? (
@@ -89,15 +90,15 @@ export default function RolesManagementPage() {
                             {value.length > 4 && <Text type="tertiary">+{value.length - 4}</Text>}
                         </Space>
                     )
-                    : <Text type="tertiary">全部工具</Text>;
+                    : <Text type="tertiary">{t("ui.rolesManagement.allTools", null, "全部工具")}</Text>;
             }
         },
         {
-            title: '工作流', dataIndex: 'workflow_id', width: 180,
+            title: t("nav.workflows", null, "工作流"), dataIndex: 'workflow_id', width: 180,
             render: (value, record) => (value ? (
                 <Space spacing={4} wrap>
                     <Text>{value}</Text>
-                    {record.workflow_policy === 'off' && <Tag size="small" color="grey">关闭自动</Tag>}
+                    {record.workflow_policy === 'off' && <Tag size="small" color="grey">{t("ui.rolesManagement.automaticTriggerOff", null, "关闭自动")}</Tag>}
                 </Space>
             ) : '—')
         }
@@ -105,7 +106,7 @@ export default function RolesManagementPage() {
 
     if (canWrite || canDelete) {
         columns.push({
-            title: '操作', width: 150, render: (_, record) => (
+            title: t("common.actions", null, "操作"), width: 150, render: (_, record) => (
                 <Space>
                     {canWrite && (
                         <Button
@@ -113,9 +114,7 @@ export default function RolesManagementPage() {
                             theme="borderless"
                             icon={<IconEdit />}
                             onClick={() => setEditorState({ role: record })}
-                        >
-                            编辑
-                        </Button>
+                        >{t("common.edit", null, "编辑")}</Button>
                     )}
                     {canDelete && record.name !== DEFAULT_ROLE_NAME && (
                         <Button
@@ -123,7 +122,7 @@ export default function RolesManagementPage() {
                             theme="borderless"
                             type="danger"
                             icon={<IconDelete />}
-                            aria-label={`删除 ${record.name}`}
+                            aria-label={t("ui.rolesManagement.delete", { v0: (roleDisplayName(record.name, t)) }, "删除 {{v0}}")}
                             onClick={() => remove(record)}
                         />
                     )}
@@ -136,24 +135,22 @@ export default function RolesManagementPage() {
         <div>
             <PageHeader
                 title={t('roles.title', null, '角色管理')}
-                description="角色定义对话的系统提示词、可用工具与绑定工作流。"
+                description={t("ui.rolesManagement.rolesDefineConversationPromptsAvailableToolsAnd", null, "角色定义对话的系统提示词、可用工具与绑定工作流。")}
                 extra={(
                     <Space>
-                        <Button icon={<IconRefresh />} onClick={() => roles.reload()} loading={roles.loading}>刷新</Button>
+                        <Button icon={<IconRefresh />} onClick={() => roles.reload()} loading={roles.loading}>{t("common.refresh", null, "刷新")}</Button>
                         {canWrite && (
                             <Button
                                 theme="solid"
                                 type="primary"
                                 icon={<IconPlus />}
                                 onClick={() => setEditorState({ role: null })}
-                            >
-                                新建角色
-                            </Button>
+                            >{t("rbac.createRole", null, "新建角色")}</Button>
                         )}
                     </Space>
                 )}
             />
-            <SectionCard title={`角色（${rows.length}）`}>
+            <SectionCard title={t("ui.rolesManagement.roles", { v0: (rows.length) }, "角色（{{v0}}）")}>
                 <ErrorBanner error={roles.error} onRetry={() => roles.reload()} />
                 <DataTable
                     columns={columns}
@@ -166,7 +163,7 @@ export default function RolesManagementPage() {
                             prefix={<IconSearch />}
                             value={search}
                             onChange={setSearch}
-                            placeholder="搜索角色名称"
+                            placeholder={t("ui.rolesManagement.searchRoleNames", null, "搜索角色名称")}
                             showClear
                             style={{ width: 260 }}
                         />

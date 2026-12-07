@@ -2,6 +2,7 @@
  * 国际化：复用仓库既有 web/static/i18n/*.json 词条，保持与后端/文档一致的键名。
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createTranslator, setActiveLocale } from './i18n-core';
 
 export const LANGUAGES = [
     { id: 'zh-CN', label: '简体中文' },
@@ -37,21 +38,6 @@ function loadResource(lang) {
     return cache.get(lang);
 }
 
-function lookup(resource, key) {
-    if (!resource) return undefined;
-    let node = resource;
-    for (const part of String(key).split('.')) {
-        if (node === null || typeof node !== 'object') return undefined;
-        node = node[part];
-    }
-    return typeof node === 'string' ? node : undefined;
-}
-
-function interpolate(template, vars) {
-    if (!vars) return template;
-    return template.replace(/\{\{\s*(\w+)\s*\}\}/g, (match, name) => (vars[name] === undefined ? match : String(vars[name])));
-}
-
 const I18nContext = createContext({ lang: DEFAULT_LANG, t: key => key, ready: false, setLanguage: () => {} });
 
 export function I18nProvider({ children }) {
@@ -64,6 +50,7 @@ export function I18nProvider({ children }) {
         Promise.all([loadResource(lang), loadResource(DEFAULT_LANG), loadResource('en-US')])
             .then(([current, fallback, english]) => {
                 if (cancelled) return;
+                setActiveLocale(lang, { current, fallback, english });
                 setResources({ current, fallback, english });
                 setReady(true);
             });
@@ -73,14 +60,7 @@ export function I18nProvider({ children }) {
         return () => { cancelled = true; };
     }, [lang]);
 
-    const t = useCallback((key, vars, fallback) => {
-        if (!key) return fallback ?? '';
-        const value = lookup(resources.current, key)
-            ?? lookup(resources.fallback, key)
-            ?? lookup(resources.english, key);
-        if (value === undefined) return fallback ?? key;
-        return interpolate(value, vars);
-    }, [resources]);
+    const t = useMemo(() => createTranslator(resources, lang), [resources, lang]);
 
     const setLanguage = useCallback(next => {
         if (!next || next === lang) return;

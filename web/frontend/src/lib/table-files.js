@@ -1,3 +1,4 @@
+import { translate } from './i18n-core.js';
 export async function writeWorkbook(filename, sheets) {
     const { utils, writeFile } = await import('xlsx');
     const workbook = utils.book_new();
@@ -11,10 +12,10 @@ export async function readAssetSheet(file, maxRows) {
     const { read, utils } = await import('xlsx');
     const book = read(await file.arrayBuffer(), { type: 'array', sheetRows: maxRows + 2 });
     const name = book.SheetNames.find(key => /^(assets?|资产)$/i.test(key.trim())) || book.SheetNames[0];
-    if (!name) throw new Error('工作簿没有工作表');
+    if (!name) throw new Error(translate("ui.shared.theWorkbookHasNoWorksheets", null, "工作簿没有工作表"));
     const sheet = book.Sheets[name];
     const range = utils.decode_range(sheet['!fullref'] || sheet['!ref'] || 'A1');
-    if (range.e.r - range.s.r > maxRows) throw new Error(`数据不能超过 ${maxRows} 行`);
+    if (range.e.r - range.s.r > maxRows) throw new Error(translate("ui.shared.dataMustNotExceedRows", { v0: (maxRows) }, "数据不能超过 {{v0}} 行"));
     return utils.sheet_to_csv(sheet, { blankrows: false });
 }
 

@@ -1,3 +1,4 @@
+import { useT } from '../../lib/i18n';
 /** 漏洞详情抽屉：概览 / 复现与证据 / 关联 / 下载报告（GET /:id/context 提供上下文）。 */
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -27,6 +28,7 @@ function Section({ title, extra, children }) {
 }
 
 function RelatedFacts({ vulnerability }) {
+    const t = useT();
     const navigate = useNavigate();
     const [facts, setFacts] = useState([]);
     useEffect(() => {
@@ -42,7 +44,7 @@ function RelatedFacts({ vulnerability }) {
     }, [vulnerability?.project_id, vulnerability?.id]);
     if (!facts.length) return null;
     return (
-        <Section title="同一项目事实">
+        <Section title={t("ui.vulnerabilities.sameProjectFact", null, "同一项目事实")}>
             {facts.map(fact => (
                 <div key={fact.id} className="vulnerability-history-item">
                     <Text>{fact.summary || fact.fact_key}</Text>
@@ -51,9 +53,7 @@ function RelatedFacts({ vulnerability }) {
                             size="small"
                             theme="borderless"
                             onClick={() => navigate(`/chat?conversation=${encodeURIComponent(fact.source_conversation_id)}`)}
-                        >
-                            打开来源会话
-                        </Button>
+                        >{t("ui.assetLibrary.openSourceConversation", null, "打开来源会话")}</Button>
                     ) : null}
                 </div>
             ))}
@@ -243,14 +243,14 @@ export default function DetailDrawer({
                             <Narrative
                                 title={t('vulnerabilityPage.qualityReview', null, '五维对抗复核')}
                                 content={[
-                                    `可达性：${vuln.quality.reachability || '—'}`,
-                                    `前置条件：${vuln.quality.preconditions || '—'}`,
-                                    `可复现性：${vuln.quality.reproducibility || '—'}`,
-                                    `范围：${vuln.quality.scope || '—'}`,
-                                    `影响：${vuln.quality.impact || '—'}`,
-                                    `对照组可达：${vuln.quality.control_reachable ? '是' : '否'}`,
-                                    `机理已失效：${vuln.quality.mechanism_invalid ? '是' : '否'}`,
-                                    vuln.quality.blocked_by ? `受阻：${vuln.quality.blocked_by}` : ''
+                                    t("ui.vulnerabilities.reachability", { v0: (vuln.quality.reachability || '—') }, "可达性：{{v0}}"),
+                                    t("ui.vulnerabilities.prerequisites", { v0: (vuln.quality.preconditions || '—') }, "前置条件：{{v0}}"),
+                                    t("ui.vulnerabilities.reproducibility", { v0: (vuln.quality.reproducibility || '—') }, "可复现性：{{v0}}"),
+                                    t("ui.vulnerabilities.scope", { v0: (vuln.quality.scope || '—') }, "范围：{{v0}}"),
+                                    t("ui.vulnerabilities.impact", { v0: (vuln.quality.impact || '—') }, "影响：{{v0}}"),
+                                    t("ui.vulnerabilities.controlReachable", { v0: (vuln.quality.control_reachable ? t("workflows.ai.yes", null, "是") : t("workflows.ai.no", null, "否")) }, "对照组可达：{{v0}}"),
+                                    t("ui.vulnerabilities.mechanismNoLongerWorks", { v0: (vuln.quality.mechanism_invalid ? t("workflows.ai.yes", null, "是") : t("workflows.ai.no", null, "否")) }, "机理已失效：{{v0}}"),
+                                    vuln.quality.blocked_by ? t("ui.vulnerabilities.blocked", { v0: (vuln.quality.blocked_by) }, "受阻：{{v0}}") : ''
                                 ].filter(Boolean).join('\n')}
                             />
                         ) : null}

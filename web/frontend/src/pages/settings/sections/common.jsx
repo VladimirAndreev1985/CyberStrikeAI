@@ -13,7 +13,7 @@ export function PermissionBanner({ permission, label }) {
             closeIcon={null}
             description={t(
                 'settings.permissionMissing',
-                { permission },
+                { permission, label: label || t('common.accessSection', null, '访问该分区') },
                 `当前账号缺少 ${permission} 权限，无法${label || '访问该分区'}。`
             )}
         />

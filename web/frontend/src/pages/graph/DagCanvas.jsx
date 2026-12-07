@@ -1,3 +1,5 @@
+import { lineageLabel } from './lineage-labels';
+import { useT } from '../../lib/i18n';
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { GraphNodeIcon } from '../../components/graph-card';
 import { foldDagRecords, groupDagRecords, layoutDag } from './dagLayout';
@@ -32,6 +34,7 @@ function edgeGeometry(a, b, vertical, back, sibling) {
 }
 
 const Scene = memo(function Scene({nodes, links, layout, moved, selectedId, anchor, kindLabel, onSelect, onFocus, onExpand}) {
+    const t = useT();
     const marker = useId().replace(/:/g, '');
     const boxes = useMemo(() => {
         const result = new Map(layout.boxes);
@@ -52,13 +55,13 @@ const Scene = memo(function Scene({nodes, links, layout, moved, selectedId, anch
         });
     }, [boxes,links,layout]);
     return <>
-        <svg className="dag-wires" aria-label="有向关系" width={layout.width} height={layout.height}>
+        <svg className="dag-wires" aria-label={t("ui.graph.directedRelationships", null, "有向关系")} width={layout.width} height={layout.height}>
             <defs><marker id={marker} markerWidth="6" markerHeight="6" viewBox="0 0 8 8" refX="8" refY="4" orient="auto">
                 <path d="M0 0 L8 4 L0 8Z" fill="context-stroke" />
             </marker></defs>
             {paths.map(({edge,back,d,x,y},i) => {
                 const active = Boolean(selectedId && (selectedId === edge.source || selectedId === edge.target));
-                const caption = [edge.label + (edge.count > 1 ? ' × '+edge.count : ''), back && '回边', edge.tentative && '关系待核对'].filter(Boolean).join(' · ');
+                const caption = [lineageLabel(edge.label, t) + (edge.count > 1 ? ' × '+edge.count : ''), back && t("ui.graph.backEdge", null, "回边"), edge.tentative && t("ui.graph.relationshipAwaitingVerification", null, "关系待核对")].filter(Boolean).join(' · ');
                 return <g key={i} data-link-source={edge.source} data-link-target={edge.target} data-related={active} data-tone={EDGE_TONE[edge.type]}>
                     <title>{caption}</title>
                     <path d={d} fill="none" stroke="currentColor" strokeWidth={active ? 3 : 2.3} strokeDasharray={edge.tentative || back ? '6 4' : undefined} markerEnd={'url(#'+marker+')'} />
@@ -69,18 +72,18 @@ const Scene = memo(function Scene({nodes, links, layout, moved, selectedId, anch
         {nodes.map(n => {
             const box = boxes.get(n.id);
             const type = n.result ? 'vulnerability' : n.kind;
-            const groupTitle = n.members ? kindLabel(n.kind)+' · '+n.members.length+' 项' : '';
+            const groupTitle = n.members ? kindLabel(n.kind)+' · '+n.members.length+t("ui.deepAssessments.items12de8e", null, " 项") : '';
             const color = n.group === '待确认' ? '#ad791b' : COLORS[type] || '#647792';
             return <button key={n.id} type="button" className="lineage-node" data-node-id={n.id}
                 data-anchor={n.id === anchor} data-group={n.members ? true : undefined}
-                aria-label={n.members ? '展开'+groupTitle : n.title} aria-pressed={n.id === selectedId} title={groupTitle || n.title}
+                aria-label={n.members ? t("ui.asmScan.expand", null, "展开")+groupTitle : n.title} aria-pressed={n.id === selectedId} title={groupTitle || n.title}
                 style={{left:box.x,top:box.y,width:box.width,height:box.height,'--graph-node-color':color}}
                 onClick={e => { if (e.detail < 2) { if (n.members) onExpand(n); else onSelect(n.id); } }} onDoubleClick={() => { if (!n.members) onFocus(n.id); }}>
                 <span className="dag-node-head"><GraphNodeIcon type={ASSET_ICON[type] || type} /><span>{groupTitle || kindLabel(n.kind)}</span>
-                    {n.members && <small className="dag-verdict">展开 ›</small>}
-                    {n.status && <small className="dag-verdict">{n.group === '待确认' && n.status !== '待确认' ? '待确认 · ' : ''}{n.status}</small>}
+                    {n.members && <small className="dag-verdict">{t("ui.graph.expand", null, "展开 ›")}</small>}
+                    {n.status && <small className="dag-verdict">{n.group === '待确认' && n.status !== '待确认' ? t("ui.graph.unconfirmed", null, "待确认 · ") : ''}{lineageLabel(n.status, t)}</small>}
                 </span>
-                <span className="dag-node-title" dir="auto">{n.members ? '例如：'+n.title : n.title}</span>
+                <span className="dag-node-title" dir="auto">{n.members ? t("ui.graph.forExample", null, "例如：")+n.title : n.title}</span>
             </button>;
         })}
     </>;
@@ -94,6 +97,7 @@ function zoomAt(camera, factor, point, dest = point) {
 // A single transform moves cards, arrowheads and labels together. Layout uses the
 // stored topology; gesture state and hand-arranged positions belong to this view.
 export default function DagCanvas({nodes: sourceNodes, links: sourceLinks, anchor, selectedId, onSelect, onFocus, kindLabel, label, memory, viewKey, groupDetails = false}) {
+    const t = useT();
     const area = useRef(null);
     const groups = useMemo(() => groupDetails ? groupDagRecords(sourceNodes,sourceLinks) : [], [groupDetails,sourceNodes,sourceLinks]);
     const [expanded, setExpanded] = useState(() => memory?.current.get(viewKey)?.expanded || new Set());
@@ -267,19 +271,19 @@ export default function DagCanvas({nodes: sourceNodes, links: sourceLinks, ancho
             <Scene {...{nodes,links,layout,moved,selectedId,anchor,kindLabel,onSelect,onFocus}} onExpand={expandGroup} />
         </div>
         <div className="dag-controls" data-camera-control>
-            <button type="button" aria-label="缩小图谱" onClick={() => zoom(1/1.25)}>−</button>
-            <span aria-label="图谱缩放比例">{Math.round(camera.zoom*100)}%</span>
-            <button type="button" aria-label="放大图谱" onClick={() => zoom(1.25)}>＋</button>
-            <button type="button" onClick={() => {manual.current=true; frame(false,true);}}>适应全图</button>
-            <button type="button" onClick={() => {manual.current=false; frame(true,true);}}>可读大小</button>
+            <button type="button" aria-label={t("ui.deepAssessments.zoomOutGraph", null, "缩小图谱")} onClick={() => zoom(1/1.25)}>−</button>
+            <span aria-label={t("ui.graph.graphZoom", null, "图谱缩放比例")}>{Math.round(camera.zoom*100)}%</span>
+            <button type="button" aria-label={t("ui.deepAssessments.zoomInGraph", null, "放大图谱")} onClick={() => zoom(1.25)}>＋</button>
+            <button type="button" onClick={() => {manual.current=true; frame(false,true);}}>{t("ui.graph.fitEntireGraph", null, "适应全图")}</button>
+            <button type="button" onClick={() => {manual.current=false; frame(true,true);}}>{t("ui.graph.readableSize", null, "可读大小")}</button>
         </div>
         {groups.length > 0 && <button type="button" className="dag-group-toggle" data-camera-control
             onClick={() => {
                 manual.current = false;
                 setExpanded(expanded.size ? new Set() : new Set(groups.map(g => g.id)));
-            }}>{expanded.size ? '折叠同类明细' : '展开全部分组'}</button>}
+            }}>{expanded.size ? t("ui.graph.collapseSimilarDetails", null, "折叠同类明细") : t("ui.graph.expandAllGroups", null, "展开全部分组")}</button>}
         {nodes.length > 16 && size.width >= 520 && <button type="button" className="dag-minimap" data-camera-control
-            aria-label="全图导航" title="点击缩略图定位；按回车适应全图"
+            aria-label={t("ui.graph.graphOverviewNavigation", null, "全图导航")} title={t("ui.graph.clickTheMinimapToNavigatePressEnter", null, "点击缩略图定位；按回车适应全图")}
             onClick={e => {
                 if (!e.detail) {manual.current = true; frame(false,true); return;}
                 const matrix = e.currentTarget.querySelector('svg')?.getScreenCTM();

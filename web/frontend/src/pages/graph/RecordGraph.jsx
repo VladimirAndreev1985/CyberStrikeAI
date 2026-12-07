@@ -59,7 +59,7 @@ export default function RecordGraph({ nodes: inputNodes, edges: inputEdges, file
                 canvas.height = Math.max(1, Math.round(layout.height * scale));
                 canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
                 const png = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-                if (!png) throw new Error('PNG 导出失败');
+                if (!png) throw new Error(t("ui.graph.pngExportFailed", null, "PNG 导出失败"));
                 downloadTextFile(filename + '.png', png, 'image/png');
             } finally {
                 URL.revokeObjectURL(url);
@@ -76,7 +76,7 @@ export default function RecordGraph({ nodes: inputNodes, edges: inputEdges, file
                 ))}
             </Space>
             <div style={{ overflow: 'auto', maxHeight: '60vh', marginBlock: 12 }}>
-                <svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label={filename || '关系图'} ref={svg}
+                <svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label={filename || t("ui.deepAssessments.relationshipGraph", null, "关系图")} ref={svg}
                     width={layout.width} height={layout.height} viewBox={`${layout.left} ${layout.top} ${layout.width} ${layout.height}`}>
                     <defs><marker id={arrow} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
                         <path d="M0 0 L10 5 L0 10 Z" fill="#64748b" />

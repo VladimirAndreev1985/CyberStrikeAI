@@ -10,7 +10,7 @@ import {
 import { useResource } from '../../components/hooks';
 import { api } from '../../lib/http';
 import { useT } from '../../lib/i18n';
-import { HITL_MODES, modeLabel, normalizeMode, reviewerLabel } from './utils';
+import { getHitlModes, modeLabel, normalizeMode, reviewerLabel } from './utils';
 
 const { Text } = Typography;
 
@@ -75,7 +75,7 @@ export default function StrategyPanel({ canWrite, initialConversationId = '', re
                 setTimeoutText(String(payload.defaultTimeoutSeconds ?? 0));
             }
         } catch (error) {
-            toastError(error, '保存默认配置失败');
+            toastError(error, t("ui.hitl.failedToSaveDefaultConfiguration", null, "保存默认配置失败"));
         } finally {
             setSavingConfig(false);
         }
@@ -89,7 +89,7 @@ export default function StrategyPanel({ canWrite, initialConversationId = '', re
             reviewerRes.reload({ silent: true });
             config.reload({ silent: true });
         } catch (error) {
-            toastError(error, '保存默认审批方失败');
+            toastError(error, t("ui.hitl.failedToSaveDefaultReviewer", null, "保存默认审批方失败"));
         } finally {
             setSavingReviewer(false);
         }
@@ -145,7 +145,7 @@ export default function StrategyPanel({ canWrite, initialConversationId = '', re
         <div className="hitl-strategy-panel">
             <SectionCard
                 title={t('hitl.strategyLabel', null, '审计策略')}
-                description="作用于全局默认配置；会话级配置在对话侧栏覆盖这里的选择。"
+                description={t("ui.hitl.appliesToGlobalDefaultsConversationSettingsIn", null, "作用于全局默认配置；会话级配置在对话侧栏覆盖这里的选择。")}
                 extra={(
                     <Space spacing={8}>
                         <Button size="small" icon={<IconRefresh />} theme="borderless" onClick={() => config.reload()} loading={config.loading}>
@@ -160,37 +160,35 @@ export default function StrategyPanel({ canWrite, initialConversationId = '', re
                 <ErrorBanner error={config.error} onRetry={() => config.reload()} />
                 <div className="hitl-strategy-form">
                     <label className="hitl-field">
-                        <span className="hitl-field-label">默认模式</span>
+                        <span className="hitl-field-label">{t("ui.hitl.defaultMode", null, "默认模式")}</span>
                         <Select
                             value={mode}
                             style={{ width: 220 }}
                             disabled={!canWrite}
-                            optionList={HITL_MODES.map(item => ({ value: item.value, label: item.label }))}
+                            optionList={getHitlModes(t).map(item => ({ value: item.value, label: item.label }))}
                             onChange={value => setMode(value)}
                         />
                         <Text type="tertiary" size="small">
-                            {HITL_MODES.find(item => item.value === mode)?.hint || ''}
+                            {getHitlModes(t).find(item => item.value === mode)?.hint || ''}
                         </Text>
                     </label>
                     <div className="hitl-field hitl-field-wide">
-                        <span className="hitl-field-label">默认审批方</span>
+                        <span className="hitl-field-label">{t("ui.hitl.defaultReviewer", null, "默认审批方")}</span>
                         <Space spacing={10} wrap>
                             <RadioGroup
                                 value={reviewer}
                                 disabled={!canWrite}
                                 onChange={event => setReviewer(event.target.value)}
                             >
-                                <Radio value="human">人工审批</Radio>
-                                <Radio value="audit_agent">审计 Agent</Radio>
+                                <Radio value="human">{t("chat.hitlReviewerHuman", null, "人工审批")}</Radio>
+                                <Radio value="audit_agent">{t("hitl.reviewerAgent", null, "审计 Agent")}</Radio>
                             </RadioGroup>
-                            <Button size="small" theme="light" disabled={!canWrite} loading={savingReviewer} onClick={saveReviewer}>
-                                保存审批方
-                            </Button>
+                            <Button size="small" theme="light" disabled={!canWrite} loading={savingReviewer} onClick={saveReviewer}>{t("ui.hitl.saveReviewer", null, "保存审批方")}</Button>
                         </Space>
-                        <Text type="tertiary" size="small">{`当前：${reviewerLabel(reviewer)}（PUT /hitl/default-reviewer）`}</Text>
+                        <Text type="tertiary" size="small">{t("ui.hitl.currentPutHitlDefaultReviewer", { v0: (reviewerLabel(reviewer)) }, "当前：{{v0}}（PUT /hitl/default-reviewer）")}</Text>
                     </div>
                     <label className="hitl-field">
-                        <span className="hitl-field-label">审批超时（秒，0 = 无限等待）</span>
+                        <span className="hitl-field-label">{t("ui.hitl.approvalTimeoutSeconds0WaitIndefinitely", null, "审批超时（秒，0 = 无限等待）")}</span>
                         <Input
                             value={timeoutText}
                             style={{ width: 160 }}
@@ -200,20 +198,20 @@ export default function StrategyPanel({ canWrite, initialConversationId = '', re
                     </label>
                     {engineLabel && (
                         <div className="hitl-field">
-                            <span className="hitl-field-label">审计引擎</span>
+                            <span className="hitl-field-label">{t("ui.hitl.auditEngine", null, "审计引擎")}</span>
                             <Tag size="small" color="blue">{engineLabel}</Tag>
                         </div>
                     )}
                 </div>
                 {Array.isArray(config.data?.hitlGlobalToolWhitelist) && (
                     <p className="hitl-strategy-hint">
-                        {`全局免审批工具 ${config.data.hitlGlobalToolWhitelist.length} 项；白名单在「白名单」页签维护。`}
+                        {t("ui.hitl.globallyAllowlistedToolsManageThemInThe", { v0: (config.data.hitlGlobalToolWhitelist.length) }, "全局免审批工具 {{v0}} 项；白名单在「白名单」页签维护。")}
                     </p>
                 )}
             </SectionCard>
 
             <SectionCard
-                title="审计 Agent 提示词"
+                title={t("ui.hitl.auditAgentPrompt", null, "审计 Agent 提示词")}
                 description={t('hitl.strategyHintApproval', null, '白名单内工具免审批；审批模式下审计 Agent 仅裁决通过/拒绝。')}
                 extra={(
                     <Space spacing={8}>
@@ -231,7 +229,7 @@ export default function StrategyPanel({ canWrite, initialConversationId = '', re
                     <div className="hitl-prompt-field">
                         <div className="hitl-prompt-head">
                             <Text strong>{t('hitl.strategyTabApproval', null, '审批模式')}</Text>
-                            {strategy.data?.auditAgentPromptCustom && <Tag size="small" color="amber">自定义</Tag>}
+                            {strategy.data?.auditAgentPromptCustom && <Tag size="small" color="amber">{t("rbac.customRole", null, "自定义")}</Tag>}
                         </div>
                         <TextArea
                             rows={12}
@@ -245,7 +243,7 @@ export default function StrategyPanel({ canWrite, initialConversationId = '', re
                     <div className="hitl-prompt-field">
                         <div className="hitl-prompt-head">
                             <Text strong>{t('hitl.strategyTabReviewEdit', null, '审查编辑模式')}</Text>
-                            {strategy.data?.auditAgentPromptReviewEditCustom && <Tag size="small" color="amber">自定义</Tag>}
+                            {strategy.data?.auditAgentPromptReviewEditCustom && <Tag size="small" color="amber">{t("rbac.customRole", null, "自定义")}</Tag>}
                         </div>
                         <TextArea
                             rows={12}
@@ -263,21 +261,19 @@ export default function StrategyPanel({ canWrite, initialConversationId = '', re
             </SectionCard>
 
             <SectionCard
-                title="会话配置查询"
-                description={`GET /hitl/config/:conversationId · 当前默认 ${modeLabel(mode)} / ${reviewerLabel(reviewer)}`}
+                title={t("ui.hitl.conversationConfigurationLookup", null, "会话配置查询")}
+                description={t("ui.hitl.getHitlConfigConversationidCurrentDefaults", { v0: (modeLabel(mode)), v1: (reviewerLabel(reviewer)) }, "GET /hitl/config/:conversationId · 当前默认 {{v0}} / {{v1}}")}
             >
                 <div className="hitl-conv-query">
                     <Input
                         prefix={<IconSearch />}
                         value={convId}
                         style={{ width: 360 }}
-                        placeholder="输入会话 ID 查询该会话的 HITL 配置"
+                        placeholder={t("ui.hitl.enterAConversationIdToViewIts", null, "输入会话 ID 查询该会话的 HITL 配置")}
                         onChange={value => setConvId(value)}
                         onEnterPress={() => loadConversation(convId)}
                     />
-                    <Button size="small" loading={convLoading} onClick={() => loadConversation(convId)}>
-                        查询
-                    </Button>
+                    <Button size="small" loading={convLoading} onClick={() => loadConversation(convId)}>{t("ui.asmScan.search", null, "查询")}</Button>
                 </div>
                 <ErrorBanner error={convError} onRetry={() => loadConversation(convId)} />
                 {hitlConfig && (
@@ -285,19 +281,19 @@ export default function StrategyPanel({ canWrite, initialConversationId = '', re
                         <KeyValueList
                             columns={2}
                             items={[
-                                { label: '会话 ID', value: <span className="hitl-mono">{convData.conversationId}</span> },
-                                { label: '启用', value: hitlConfig.enabled ? '是' : '否' },
-                                { label: '模式', value: modeLabel(hitlConfig.mode) },
-                                { label: '审批方', value: reviewerLabel(hitlConfig.reviewer) },
-                                { label: '超时（秒）', value: String(hitlConfig.timeoutSeconds ?? 0) },
+                                { label: t("hitl.fieldConversation", null, "会话 ID"), value: <span className="hitl-mono">{convData.conversationId}</span> },
+                                { label: t("rbac.metricEnabled", null, "启用"), value: hitlConfig.enabled ? t("workflows.ai.yes", null, "是") : t("workflows.ai.no", null, "否") },
+                                { label: t("chat.hitlModeLabel", null, "模式"), value: modeLabel(hitlConfig.mode) },
+                                { label: t("hitl.colDecidedBy", null, "审批方"), value: reviewerLabel(hitlConfig.reviewer) },
+                                { label: t("settingsBasic.visionTimeout", null, "超时（秒）"), value: String(hitlConfig.timeoutSeconds ?? 0) },
                                 {
-                                    label: '会话白名单',
+                                    label: t("ui.hitl.conversationAllowlist", null, "会话白名单"),
                                     value: Array.isArray(hitlConfig.sensitiveTools) && hitlConfig.sensitiveTools.length
                                         ? hitlConfig.sensitiveTools.join(', ')
                                         : '—'
                                 },
-                                { label: '全局默认模式', value: modeLabel(convData.defaultMode) },
-                                { label: '全局默认审批方', value: reviewerLabel(convData.defaultReviewer) }
+                                { label: t("ui.hitl.globalDefaultMode", null, "全局默认模式"), value: modeLabel(convData.defaultMode) },
+                                { label: t("settings.hitl.defaultReviewer", null, "全局默认审批方"), value: reviewerLabel(convData.defaultReviewer) }
                             ]}
                         />
                     </div>

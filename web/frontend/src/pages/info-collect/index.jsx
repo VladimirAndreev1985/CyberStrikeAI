@@ -1,3 +1,4 @@
+import { localized } from '../../lib/i18n-core.js';
 /** 信息收集：FOFA/ZoomEye/Quake/Shodan 检索、分页、结果入库、自然语言解析。 */
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -18,7 +19,7 @@ import { downloadTextFile, matrixToCsv, writeWorkbook } from '../../lib/table-fi
 import FofaResultTable from './components/FofaResultTable';
 import FofaParseModal from './components/FofaParseModal';
 import {
-    FOFA_RESULT_FIELD_LIMIT, INFO_PROVIDERS, PROVIDER_OPTIONS, defaultVisibleFields,
+    FOFA_RESULT_FIELD_LIMIT, getInfoProviders, getProviderOptions, defaultVisibleFields,
     inferTarget, providerConfig, rowsForIndexes
 } from './components/providers';
 import { importFofaRows } from '../asset-library/components/fofaImport';
@@ -27,13 +28,13 @@ import './page.css';
 const { Text } = Typography;
 
 const STORAGE_KEY = 'csf.info-collect.form';
-const DEFAULT_FORM = {
+const getDefaultForm = localized(t => ({
     provider: 'fofa',
     query: '',
     size: 100,
-    fields: INFO_PROVIDERS.fofa.defaultFields,
+    fields: getInfoProviders(t).fofa.defaultFields,
     full: false
-};
+}));
 
 export default function InfoCollectPage() {
     const t = useT();
@@ -41,7 +42,7 @@ export default function InfoCollectPage() {
     const canSearch = hasPermission('fofa:execute');
     const canImport = hasPermission('asset:write');
 
-    const [form, setForm] = useLocalStorage(STORAGE_KEY, DEFAULT_FORM);
+    const [form, setForm] = useLocalStorage(STORAGE_KEY, getDefaultForm(t));
     const [naturalText, setNaturalText] = useState('');
     const [parseOpen, setParseOpen] = useState(false);
     const [result, setResult] = useState(null);
@@ -75,7 +76,7 @@ export default function InfoCollectPage() {
         setError(null);
     }, [form.provider]);
 
-    const update = patch => setForm(prev => ({ ...DEFAULT_FORM, ...prev, ...patch }));
+    const update = patch => setForm(prev => ({ ...getDefaultForm(t), ...prev, ...patch }));
 
     const changeProvider = provider => {
         const next = providerConfig(provider);
@@ -122,7 +123,7 @@ export default function InfoCollectPage() {
     };
 
     const reset = () => {
-        setForm({ ...DEFAULT_FORM });
+        setForm({ ...getDefaultForm(t) });
         setResult(null);
         setError(null);
         setSelectedKeys([]);
@@ -189,7 +190,7 @@ export default function InfoCollectPage() {
                 : t('assets.importDone', { created: outcome.created, updated: outcome.updated },
                     `已新增 ${outcome.created} 条，更新 ${outcome.updated} 条`);
             const saved = outcome.collection?.name
-                ? `，已写入资产库，并记下检索结果「${outcome.collection.name}」`
+                ? t("ui.infoCollect.savedToAssetLibraryAndRecordedSearch", { v0: (outcome.collection.name) }, "，已写入资产库，并记下检索结果「{{v0}}」")
                 : '';
             toastSuccess(`${message}${saved}`);
             setSelectedKeys([]);
@@ -225,7 +226,7 @@ export default function InfoCollectPage() {
         <div className="info-collect-page">
             <PageHeader
                 title={t('infoCollectPage.title', null, '信息收集')}
-                description="使用 FOFA 等空间测绘语法检索资产，并把结果直接入库。"
+                description={t("ui.infoCollect.searchAssetsWithFofaAndOtherDiscovery", null, "使用 FOFA 等空间测绘语法检索资产，并把结果直接入库。")}
                 extra={(
                     <Space>
                         <Button icon={<IconRefresh />} onClick={() => { if (result) runSearch(currentPage); }}>
@@ -251,7 +252,7 @@ export default function InfoCollectPage() {
                     <Space className="info-collect-form-row">
                         <Select
                             value={form.provider}
-                            optionList={PROVIDER_OPTIONS}
+                            optionList={getProviderOptions(t)}
                             onChange={changeProvider}
                             style={{ width: 150 }}
                         />
@@ -318,15 +319,15 @@ export default function InfoCollectPage() {
                     <Space className="info-collect-form-row">
                         <Select
                             value={projectId}
-                            optionList={[{ value: '', label: '不归入项目集合' }, ...activeProjectOptions(projects, t, { currentId: projectId })]}
-                            placeholder="归入项目"
+                            optionList={[{ value: '', label: t("ui.infoCollect.doNotAddToAProjectCollection", null, "不归入项目集合") }, ...activeProjectOptions(projects, t, { currentId: projectId })]}
+                            placeholder={t("ui.infoCollect.addToProject", null, "归入项目")}
                             style={{ width: 220 }}
                             onChange={value => setProjectId(value || '')}
                         />
                         <Input
                             value={collectionName}
                             disabled={!projectId}
-                            placeholder="集合名称，留空则使用查询语句"
+                            placeholder={t("ui.infoCollect.collectionNameEmptyUsesTheQuery", null, "集合名称，留空则使用查询语句")}
                             style={{ width: 280 }}
                             onChange={setCollectionName}
                         />
@@ -364,7 +365,7 @@ export default function InfoCollectPage() {
                             onChange={values => {
                                 const next = (values || []).slice(0, FOFA_RESULT_FIELD_LIMIT);
                                 if ((values || []).length > FOFA_RESULT_FIELD_LIMIT) {
-                                    toastWarning(`最多显示 ${FOFA_RESULT_FIELD_LIMIT} 个字段`);
+                                    toastWarning(t("ui.infoCollect.showUpToFields", { v0: (FOFA_RESULT_FIELD_LIMIT) }, "最多显示 {{v0}} 个字段"));
                                 }
                                 setVisibleFields(next);
                             }}
@@ -392,7 +393,7 @@ export default function InfoCollectPage() {
                 {!result && !loading && !error ? (
                     <Empty
                         title={t('infoCollect.noResults', null, '暂无结果')}
-                        description={canSearch ? '输入查询语法后点击“查询”。' : '当前账号缺少 fofa:execute 权限。'}
+                        description={canSearch ? t("ui.infoCollect.enterAQueryAndSelectSearch", null, "输入查询语法后点击“查询”。") : t("ui.infoCollect.thisAccountLacksFofaExecutePermission", null, "当前账号缺少 fofa:execute 权限。")}
                         style={{ padding: 40 }}
                     />
                 ) : (
@@ -435,7 +436,7 @@ export default function InfoCollectPage() {
                     <div className="info-collect-detail">
                         <Text strong>{inferTarget(detailRow, fields) || '—'}</Text>
                         <KeyValueList items={detailItems} columns={1} />
-                        <JsonViewer value={detailRow} title="原始 JSON" />
+                        <JsonViewer value={detailRow} title={t("ui.infoCollect.rawJson", null, "原始 JSON")} />
                     </div>
                 )}
             </SideSheet>

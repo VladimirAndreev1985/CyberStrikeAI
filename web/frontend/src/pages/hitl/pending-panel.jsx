@@ -18,6 +18,7 @@ import {
 const { Text } = Typography;
 
 function PendingItem({ item, canWrite, onDone }) {
+    const t = useT();
     const payload = useMemo(() => parsePayload(item.payload), [item.payload]);
     const args = useMemo(() => payloadArguments(payload), [payload]);
     const allowEdit = normalizeMode(item.mode) === 'review_edit';
@@ -34,11 +35,11 @@ function PendingItem({ item, canWrite, onDone }) {
             try {
                 editedArguments = JSON.parse(argsText);
             } catch (error) {
-                setInlineError(`修改后的参数不是合法 JSON：${error.message}`);
+                setInlineError(t("ui.hitl.modifiedArgumentsAreNotValidJson", { v0: (error.message) }, "修改后的参数不是合法 JSON：{{v0}}"));
                 return;
             }
             if (!editedArguments || typeof editedArguments !== 'object' || Array.isArray(editedArguments)) {
-                setInlineError('修改后的参数必须是 JSON 对象');
+                setInlineError(t("ui.hitl.modifiedArgumentsMustBeAJsonObject", null, "修改后的参数必须是 JSON 对象"));
                 return;
             }
         }
@@ -51,37 +52,37 @@ function PendingItem({ item, canWrite, onDone }) {
                 comment: comment.trim(),
                 editedArguments
             });
-            toastSuccess(decision === 'approve' ? '已通过，工具将继续执行' : '已拒绝本次工具调用');
+            toastSuccess(decision === 'approve' ? t("ui.hitl.approvedToolExecutionWillContinue", null, "已通过，工具将继续执行") : t("ui.hitl.toolCallRejected", null, "已拒绝本次工具调用"));
             onDone?.();
         } catch (error) {
             if (error?.status === 409) {
                 await api.post('/hitl/dismiss', { interruptId: item.id }).catch(() => null);
-                toastWarning('该审批已被处理，列表已刷新');
+                toastWarning(t("ui.hitl.thisApprovalWasAlreadyHandledTheList", null, "该审批已被处理，列表已刷新"));
                 onDone?.();
                 return;
             }
-            toastError(error, '提交审批失败');
+            toastError(error, t("ui.hitl.failedToSubmitApprovalDecision", null, "提交审批失败"));
         } finally {
             setBusy('');
         }
-    }, [allowEdit, argsText, busy, comment, item.id, onDone]);
+    }, [allowEdit, argsText, busy, comment, item.id, onDone, t]);
 
     const dismiss = useCallback(() => {
         confirmAction({
-            title: '忽略该审批',
-            content: '忽略后该审批记为取消（reject），本次工具调用不会继续执行，记录可在审批日志中查看。',
-            okText: '忽略',
+            title: t("ui.hitl.dismissApproval", null, "忽略该审批"),
+            content: t("ui.hitl.dismissingMarksThisApprovalAsCancelledReject", null, "忽略后该审批记为取消（reject），本次工具调用不会继续执行，记录可在审批日志中查看。"),
+            okText: t("hitl.dismiss", null, "忽略"),
             onOk: async () => {
                 try {
                     await api.post('/hitl/dismiss', { interruptId: item.id });
-                    toastSuccess('已忽略该审批');
+                    toastSuccess(t("ui.hitl.approvalDismissed", null, "已忽略该审批"));
                     onDone?.();
                 } catch (error) {
-                    toastError(error, '忽略审批失败');
+                    toastError(error, t("ui.hitl.failedToDismissApproval", null, "忽略审批失败"));
                 }
             }
         });
-    }, [item.id, onDone]);
+    }, [item.id, onDone, t]);
 
     return (
         <div className="hitl-pending-card">
@@ -93,14 +94,12 @@ function PendingItem({ item, canWrite, onDone }) {
                 </Space>
                 <Space spacing={6}>
                     <Text type="tertiary" size="small">{formatHitlTime(item.createdAt)}</Text>
-                    <Button size="small" theme="borderless" disabled={!canWrite || Boolean(busy)} onClick={dismiss}>
-                        忽略
-                    </Button>
+                    <Button size="small" theme="borderless" disabled={!canWrite || Boolean(busy)} onClick={dismiss}>{t("hitl.dismiss", null, "忽略")}</Button>
                 </Space>
             </div>
 
             <div className="hitl-pending-meta">
-                <span className="hitl-pending-meta-label">会话</span>
+                <span className="hitl-pending-meta-label">{t("nav.c2Sessions", null, "会话")}</span>
                 <span className="hitl-mono">{item.conversationId || '—'}</span>
                 {item.conversationId && <CopyButton text={item.conversationId} size="small" />}
                 <span className="hitl-pending-deadline">{approvalDeadlineText(payload)}</span>
@@ -108,11 +107,11 @@ function PendingItem({ item, canWrite, onDone }) {
 
             <ContextBlocks payload={payload} />
 
-            {args && <JsonViewer title="请求参数" value={args} collapsed />}
+            {args && <JsonViewer title={t("mcpDetailModal.requestParams", null, "请求参数")} value={args} collapsed />}
 
             <div className="hitl-pending-editor">
                 <span className="hitl-context-label">
-                    {allowEdit ? '修改后的参数（可编辑，留空表示沿用原参数）' : '审批模式：仅可通过/拒绝，参数编辑已禁用'}
+                    {allowEdit ? t("ui.hitl.modifiedArgumentsEditableEmptyKeepsOriginalArguments", null, "修改后的参数（可编辑，留空表示沿用原参数）") : t("ui.hitl.approvalOnlyModeAcceptOrRejectArgument", null, "审批模式：仅可通过/拒绝，参数编辑已禁用")}
                 </span>
                 <TextArea
                     rows={allowEdit ? 6 : 3}
@@ -128,7 +127,7 @@ function PendingItem({ item, canWrite, onDone }) {
 
             <Input
                 value={comment}
-                placeholder="审批备注（可选），例如：只读命令，允许执行"
+                placeholder={t("ui.hitl.approvalNoteOptionalForExampleReadOnly", null, "审批备注（可选），例如：只读命令，允许执行")}
                 onChange={value => setComment(value)}
             />
 
@@ -139,9 +138,7 @@ function PendingItem({ item, canWrite, onDone }) {
                     disabled={!canWrite || Boolean(busy)}
                     loading={busy === 'reject'}
                     onClick={() => decide('reject')}
-                >
-                    拒绝
-                </Button>
+                >{t("hitl.reject", null, "拒绝")}</Button>
                 <Button
                     theme="solid"
                     disabled={!canWrite || Boolean(busy)}
@@ -149,12 +146,12 @@ function PendingItem({ item, canWrite, onDone }) {
                     onClick={() => decide('approve')}
                 >
                     {allowEdit && argsText.trim() && argsText.trim() !== (args ? JSON.stringify(args, null, 2) : '')
-                        ? '保存修改并放行'
-                        : '通过'}
+                        ? t("ui.hitl.saveChangesAndAllow", null, "保存修改并放行")
+                        : t("hitl.approve", null, "通过")}
                 </Button>
             </div>
 
-            <JsonViewer title="完整载荷" value={payload} collapsed />
+            <JsonViewer title={t("ui.hitl.fullPayload", null, "完整载荷")} value={payload} collapsed />
         </div>
     );
 }
@@ -207,7 +204,7 @@ export default function PendingPanel({ canWrite, onCountChange, refreshKey = 0 }
             {!list.loading && !items.length && !list.error && (
                 <Empty
                     title={t('hitl.emptyState', null, '暂无待审批请求')}
-                    description="工具调用命中敏感规则时会在此等待裁决。"
+                    description={t("ui.hitl.toolCallsMatchingSensitiveRulesWaitHere", null, "工具调用命中敏感规则时会在此等待裁决。")}
                     style={{ padding: 48 }}
                 />
             )}

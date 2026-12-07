@@ -243,10 +243,10 @@ function AssetLibraryWorkspace({ projectId, scope, projectResource, searchParams
             onOk: async () => {
                 try {
                     const result = await api.post('/assets/batch-delete', { asset_ids: ids });
-                    toastSuccess(`已删除 ${Number(result?.deleted || ids.length)} 个资产`);
+                    toastSuccess(t("ui.assetLibrary.deletedAssets", { v0: (Number(result?.deleted || ids.length)) }, "已删除 {{v0}} 个资产"));
                     await afterWrite();
                 } catch (deleteError) {
-                    toastError(deleteError, '批量删除失败');
+                    toastError(deleteError, t("hitl.batchDeleteFailed", null, "批量删除失败"));
                 }
             }
         });
@@ -266,7 +266,7 @@ function AssetLibraryWorkspace({ projectId, scope, projectResource, searchParams
             setSelection({ keys: rows.map(item => item.id), rows });
             toastSuccess(t('assets.allResultsSelected', { count: rows.length }, `已选择 ${rows.length} 项`));
         } catch (selectionError) {
-            if (revision === selectionRevision.current) toastError(selectionError, '选择全部结果失败');
+            if (revision === selectionRevision.current) toastError(selectionError, t("ui.assetLibrary.failedToSelectAllResults", null, "选择全部结果失败"));
         }
     };
 
@@ -282,15 +282,15 @@ function AssetLibraryWorkspace({ projectId, scope, projectResource, searchParams
                 rows = assets;
             }
             if (!rows.length) {
-                toastWarning('没有可导出的资产');
+                toastWarning(t("ui.assetLibrary.noAssetsToExport", null, "没有可导出的资产"));
                 return;
             }
             const stamp = new Date().toISOString().slice(0, 10);
             if (format === 'xlsx') await writeWorkbook(`assets-${stamp}.xlsx`, [['Assets', assetExportRows(rows)]]);
             else downloadTextFile(`assets-${stamp}.csv`, assetsToCsv(rows));
-            toastSuccess(`已导出 ${rows.length} 个资产`);
+            toastSuccess(t("ui.assetLibrary.exportedAssets", { v0: (rows.length) }, "已导出 {{v0}} 个资产"));
         } catch (exportError) {
-            toastError(exportError, '导出失败');
+            toastError(exportError, t("vulnerabilityPage.exportFailed", null, "导出失败"));
         } finally {
             setExporting(false);
         }
@@ -313,7 +313,7 @@ function AssetLibraryWorkspace({ projectId, scope, projectResource, searchParams
                 .filter(Boolean)
         ));
         if (!targets.length) {
-            toastWarning('所选资产没有可用于扫描的域名或 IP');
+            toastWarning(t("ui.assetLibrary.selectedAssetsHaveNoDomainsOrIps", null, "所选资产没有可用于扫描的域名或 IP"));
             return;
         }
         const selectedProjectId = selection.rows[0]?.project_id || projectId || '';
@@ -334,7 +334,7 @@ function AssetLibraryWorkspace({ projectId, scope, projectResource, searchParams
     if (!canRead) {
         return (
             <div className="asset-library-page">
-                <PageHeader title={t('assets.libraryTitle', null, '资产库')} description="资产列表、批量操作与导入需要资产读取权限。" />
+                <PageHeader title={t('assets.libraryTitle', null, '资产库')} description={t("ui.assetLibrary.assetListsBulkOperationsAndImportsRequire", null, "资产列表、批量操作与导入需要资产读取权限。")} />
                 <Banner
                     type="warning"
                     bordered
@@ -424,9 +424,7 @@ function AssetLibraryWorkspace({ projectId, scope, projectResource, searchParams
                     </Space>
                     <Space>
                         {canASMScan && (
-                            <Button size="small" icon={<IconBolt />} disabled={!canChangeSelection} onClick={pushSelectionToASM}>
-                                推送至 ASM 扫描
-                            </Button>
+                            <Button size="small" icon={<IconBolt />} disabled={!canChangeSelection} onClick={pushSelectionToASM}>{t("ui.assetLibrary.sendToAsmScanning", null, "推送至 ASM 扫描")}</Button>
                         )}
                         {canWrite && (
                             <Button size="small" disabled={!canChangeSelection || selectedCount < 2 || !canDelete} onClick={() => setMergeOpen(true)}>

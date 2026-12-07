@@ -303,7 +303,7 @@ function SchemaBody({ tool }) {
                             <tr key={param.name}>
                                 <td><Mono>{param.name}</Mono></td>
                                 <td>{param.type}</td>
-                                <td>{param.required ? <Tag size="small" color="red">是</Tag> : <Text type="tertiary">否</Text>}</td>
+                                <td>{param.required ? <Tag size="small" color="red">{t("workflows.ai.yes", null, "是")}</Tag> : <Text type="tertiary">{t("workflows.ai.no", null, "否")}</Text>}</td>
                                 <td>{param.description || '—'}</td>
                             </tr>
                         ))}

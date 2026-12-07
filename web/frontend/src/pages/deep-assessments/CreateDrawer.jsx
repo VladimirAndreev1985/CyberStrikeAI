@@ -1,3 +1,5 @@
+import { roleDisplayName } from '../../lib/built-in-roles';
+import { localized } from '../../lib/i18n-core.js';
 /** 新建深度测评表单：字段与 internal/handler/deep_assessment.go 的创建结构体一致。 */
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Banner, Button, Form, Spin, Tag, Typography } from '@douyinfe/semi-ui';
@@ -9,22 +11,22 @@ import { modelChannelOptions, selectedModelChannelName } from '../../lib/model-c
 import { useResource } from '../../components/hooks';
 import { Drawer, ErrorBanner, toastError, toastSuccess } from '../../components/ui';
 import ProjectFormModal from '../projects/project-form';
-import { CAPABILITY_POLICY_OPTIONS, NO_YIELD_SEVERITY_OPTIONS, PROXY_MODE_OPTIONS } from './RuntimeConfigDrawers';
+import { getCapabilityPolicyOptions, getNoYieldSeverityOptions, getProxyModeOptions } from './RuntimeConfigDrawers';
 
-const HITL_OPTIONS = [
-    { value: '', label: '系统默认' },
-    { value: 'off', label: '关闭审批' },
-    { value: 'human', label: '人工审批' },
-    { value: 'audit_agent', label: '审计代理审批' },
-    { value: 'review_edit', label: '复核并允许编辑' }
-];
-const NOISE_PROFILE_OPTIONS = [
-    { value: '', label: '继承项目设置 / 默认不限速' },
-    { value: 'off', label: '关闭限速提示（off）' },
-    { value: 'quiet', label: '低噪串行（quiet · 2 RPS）' },
-    { value: 'balanced', label: '均衡速率（balanced · 5 RPS）' },
-    { value: 'aggressive', label: '维护窗口高吞吐（aggressive · 20 RPS）' }
-];
+const getHitlOptions = localized(t => ([
+    { value: '', label: t("deepAssessments.default", null, "系统默认") },
+    { value: 'off', label: t("batchImportModal.hitlOff", null, "关闭审批") },
+    { value: 'human', label: t("chat.hitlReviewerHuman", null, "人工审批") },
+    { value: 'audit_agent', label: t("ui.deepAssessments.auditAgentApproval", null, "审计代理审批") },
+    { value: 'review_edit', label: t("ui.deepAssessments.reviewAndAllowEditing", null, "复核并允许编辑") }
+]));
+const getNoiseProfileOptions = localized(t => ([
+    { value: '', label: t("ui.deepAssessments.inheritProjectSettingsUnlimitedByDefault", null, "继承项目设置 / 默认不限速") },
+    { value: 'off', label: t("ui.deepAssessments.disableRateGuidanceOff", null, "关闭限速提示（off）") },
+    { value: 'quiet', label: t("ui.deepAssessments.quietSequentialModeQuiet2Rps", null, "低噪串行（quiet · 2 RPS）") },
+    { value: 'balanced', label: t("ui.deepAssessments.balancedRateBalanced5Rps", null, "均衡速率（balanced · 5 RPS）") },
+    { value: 'aggressive', label: t("ui.deepAssessments.maintenanceWindowHighThroughputAggressive20Rps", null, "维护窗口高吞吐（aggressive · 20 RPS）") }
+]));
 const DEFAULT_ROLE = '默认';
 
 function assessmentRoleRecord(item) {
@@ -35,7 +37,7 @@ function assessmentRoleRecord(item) {
     return { name, icon: String(item.icon || '').trim() };
 }
 
-function assessmentRoleOption(item) {
+function assessmentRoleOption(item, t) {
     const isDefault = item.name === DEFAULT_ROLE;
     return {
         value: isDefault ? '' : item.name,
@@ -44,19 +46,19 @@ function assessmentRoleOption(item) {
         label: (
             <span className="assessment-role-option">
                 {item.icon ? <span className="assessment-role-icon" aria-hidden="true">{item.icon}</span> : null}
-                <span>{item.name}</span>
+                <span>{roleDisplayName(item.name, t)}</span>
             </span>
         )
     };
 }
 
-function assessmentRoleOptions(raw) {
+function assessmentRoleOptions(raw, t) {
     const records = (Array.isArray(raw) ? raw : []).map(assessmentRoleRecord).filter(Boolean);
     const named = records.filter(item => item.name !== DEFAULT_ROLE);
     const fallback = records.find(item => item.name === DEFAULT_ROLE);
     return [
-        ...(fallback ? [assessmentRoleOption(fallback)] : []),
-        ...named.map(assessmentRoleOption)
+        ...(fallback ? [assessmentRoleOption(fallback, t)] : []),
+        ...named.map(item => assessmentRoleOption(item, t))
     ];
 }
 
@@ -85,11 +87,11 @@ function ProjectAssetScope({ projectId }) {
         .filter(Boolean);
     let message = t('common.loading', null, '加载中…');
     if (!assets.loading && assets.error) {
-        message = '资产库暂时读不到。保存后仍使用该项目在资产库中的资产。';
+        message = t("ui.deepAssessments.theAssetLibraryIsTemporarilyUnavailableSaved", null, "资产库暂时读不到。保存后仍使用该项目在资产库中的资产。");
     } else if (!assets.loading && total === 0) {
-        message = '这个项目的资产库还是空的。测评中新发现的目标会写进资产库，对话和批量任务也能看到。';
+        message = t("ui.deepAssessments.thisProjectSAssetLibraryIsEmpty", null, "这个项目的资产库还是空的。测评中新发现的目标会写进资产库，对话和批量任务也能看到。");
     } else if (!assets.loading && total != null) {
-        message = `资产范围是资产库里这个项目的 ${total} 个资产。对话、批量任务和这次测评用的是同一批，会自动交给模型。`;
+        message = t("ui.deepAssessments.theScopeIncludesProjectAssetsFromThe", { v0: (total) }, "资产范围是资产库里这个项目的 {{v0}} 个资产。对话、批量任务和这次测评用的是同一批，会自动交给模型。");
     }
     return (
         <Form.Slot label={t('deepAssessments.assetScope', null, '资产范围')}>
@@ -107,7 +109,7 @@ function ProjectAssetScope({ projectId }) {
             {!assets.loading && !assets.error && total === 0 && factCount > 0 ? (
                 <div className="assessment-scope-hint">
                     <Typography.Text type="tertiary" size="small">
-                        {`该项目已有 ${factCount} 条对话沉淀事实，测评启动时会自动带入上下文。`}
+                        {t("ui.deepAssessments.thisProjectHasFactsFromConversationsThey", { v0: (factCount) }, "该项目已有 {{v0}} 条对话沉淀事实，测评启动时会自动带入上下文。")}
                     </Typography.Text>
                 </div>
             ) : null}
@@ -197,7 +199,7 @@ export default function CreateAssessmentDrawer({ visible, initialProjectId = '',
     };
 
     const models = modelChannelOptions((options?.models || []).map(item => [item.id, item]));
-    const roles = assessmentRoleOptions(options?.roles);
+    const roles = assessmentRoleOptions(options?.roles, t);
     const projects = (options?.projects || []).map(project => ({ value: project.id, label: project.name || project.id }));
 
     return (
@@ -231,7 +233,7 @@ export default function CreateAssessmentDrawer({ visible, initialProjectId = '',
             {error ? (
                 <div className="assessment-error-block">
                     <ErrorBanner error={error} />
-                    <Button size="small" onClick={loadOptions}>重试</Button>
+                    <Button size="small" onClick={loadOptions}>{t("rbac.retry", null, "重试")}</Button>
                 </div>
             ) : null}
             {!options && !error ? (
@@ -249,35 +251,35 @@ export default function CreateAssessmentDrawer({ visible, initialProjectId = '',
                         field="name"
                         label={t('deepAssessments.name', null, '测评名称')}
                         maxLength={200}
-                        placeholder="留空则取目标前 80 个字符"
+                        placeholder={t("ui.deepAssessments.leaveEmptyToUseTheFirst80", null, "留空则取目标前 80 个字符")}
                     />
                     <Form.TextArea
                         field="objective"
                         label={t('deepAssessments.objective', null, '目标')}
                         rows={3}
                         maxLength={16000}
-                        placeholder="要达成的最终结果，例如：评估 example.com 对外接口的认证与越权风险并给出可复现证据。"
-                        rules={[{ required: true, message: '请填写测评目标' }]}
+                        placeholder={t("ui.deepAssessments.desiredOutcomeForExampleAssessAuthenticationAnd", null, "要达成的最终结果，例如：评估 example.com 对外接口的认证与越权风险并给出可复现证据。")}
+                        rules={[{ required: true, message: t("ui.deepAssessments.enterTheAssessmentObjective", null, "请填写测评目标") }]}
                     />
                     <Form.TextArea
                         field="scope"
                         label={t('deepAssessments.scopeOptional', null, '补充限制与排除项（选填）')}
                         rows={2}
                         maxLength={16000}
-                        placeholder="例如：排除支付接口；不修改生产数据；不做压力测试。留空表示无额外限制。"
+                        placeholder={t("ui.deepAssessments.forExampleExcludePaymentApisDoNot", null, "例如：排除支付接口；不修改生产数据；不做压力测试。留空表示无额外限制。")}
                     />
                     <Form.TextArea
                         field="criteria"
                         label={t('deepAssessments.criteriaOptional', null, '验收条件（选填）')}
                         rows={3}
                         maxLength={8000}
-                        placeholder="每行一条验收条件，例如：确认的漏洞附复现步骤和原始证据。留空沿用目标。"
+                        placeholder={t("ui.deepAssessments.oneCriterionPerLineForExampleConfirmed", null, "每行一条验收条件，例如：确认的漏洞附复现步骤和原始证据。留空沿用目标。")}
                     />
                     <div className="assessment-form-grid">
                         <Form.Select
                             field="model"
                             label={t('deepAssessments.model', null, '模型渠道')}
-                            optionList={[{ value: '', label: '系统默认' }, ...models]}
+                            optionList={[{ value: '', label: t("deepAssessments.default", null, "系统默认") }, ...models]}
                             renderSelectedItem={selectedModelChannelName}
                             style={{ width: '100%' }}
                         />
@@ -297,7 +299,7 @@ export default function CreateAssessmentDrawer({ visible, initialProjectId = '',
                             <Form.Select
                                 field="project_id"
                                 label={t('deepAssessments.project', null, '关联项目')}
-                                optionList={[{ value: '', label: '不关联' }, ...projects]}
+                                optionList={[{ value: '', label: t("deepAssessments.none", null, "不关联") }, ...projects]}
                                 style={{ width: '100%' }}
                                 onChange={changeProject}
                             />
@@ -323,68 +325,68 @@ export default function CreateAssessmentDrawer({ visible, initialProjectId = '',
                         />
                         <Form.Select
                             field="fallback_models"
-                            label="安全拒答/配额备用模型链（选填）"
+                            label={t("ui.deepAssessments.fallbackModelChainForRefusalsOrQuota", null, "安全拒答/配额备用模型链（选填）")}
                             multiple
                             optionList={models}
-                            placeholder="主模型拒答或超额时自动按序降级"
+                            placeholder={t("ui.deepAssessments.tryFallbackModelsInOrderWhenThe", null, "主模型拒答或超额时自动按序降级")}
                             style={{ width: '100%' }}
                         />
                     </div>
                     <div className="assessment-form-grid">
                         <Form.Select
                             field="hitl_policy"
-                            label="人工审批策略"
-                            optionList={HITL_OPTIONS}
+                            label={t("ui.deepAssessments.humanApprovalPolicy", null, "人工审批策略")}
+                            optionList={getHitlOptions(t)}
                             style={{ width: '100%' }}
                         />
                         <Form.Select
                             field="noise_profile"
                             label={t('deepAssessments.noiseProfile', null, '任务速率/噪音档位')}
-                            optionList={NOISE_PROFILE_OPTIONS}
+                            optionList={getNoiseProfileOptions(t)}
                             style={{ width: '100%' }}
                         />
                         <Form.Select
                             field="capability_policy"
-                            label="利用能力账本门禁"
-                            optionList={CAPABILITY_POLICY_OPTIONS}
+                            label={t("ui.deepAssessments.capabilityLedgerGate", null, "利用能力账本门禁")}
+                            optionList={getCapabilityPolicyOptions(t)}
                             style={{ width: '100%' }}
                         />
                         <Form.Select
                             field="proxy_mode"
-                            label="任务 HTTP 出口代理"
-                            optionList={PROXY_MODE_OPTIONS}
+                            label={t("ui.deepAssessments.taskOutboundHttpProxy", null, "任务 HTTP 出口代理")}
+                            optionList={getProxyModeOptions(t)}
                             onChange={v => setProxyMode(v || 'inherit')}
                             style={{ width: '100%' }}
                         />
                         <Form.InputNumber
                             field="no_yield_minutes"
-                            label="无成果止损（分钟，0 关闭）"
+                            label={t("ui.deepAssessments.stopIfNoResultsMinutes0Disabled", null, "无成果止损（分钟，0 关闭）")}
                             min={0}
                             max={10080}
                             style={{ width: '100%' }}
                         />
                         <Form.Select
                             field="no_yield_min_severity"
-                            label="止损达标最低等级"
-                            optionList={NO_YIELD_SEVERITY_OPTIONS}
+                            label={t("ui.deepAssessments.minimumSeverityToCountAsAResult", null, "止损达标最低等级")}
+                            optionList={getNoYieldSeverityOptions(t)}
                             style={{ width: '100%' }}
                         />
                     </div>
                     {proxyMode === 'fixed' ? (
                         <Form.Input
                             field="proxy_url"
-                            label="固定代理地址"
-                            placeholder="例如 http://127.0.0.1:8080 或 socks5://127.0.0.1:1080"
-                            rules={[{ required: true, message: '请填写代理地址' }]}
+                            label={t("ui.deepAssessments.fixedProxyAddress", null, "固定代理地址")}
+                            placeholder={t("ui.deepAssessments.forExampleHttp127001", null, "例如 http://127.0.0.1:8080 或 socks5://127.0.0.1:1080")}
+                            rules={[{ required: true, message: t("ui.deepAssessments.enterAProxyAddress", null, "请填写代理地址") }]}
                         />
                     ) : null}
                     {proxyMode === 'pool' ? (
                         <Form.TextArea
                             field="proxy_pool"
-                            label="任务独立代理池（每行一个代理端点）"
+                            label={t("ui.deepAssessments.dedicatedProxyPoolOneEndpointPerLine", null, "任务独立代理池（每行一个代理端点）")}
                             rows={2}
                             placeholder={'http://127.0.0.1:8081\nsocks5://127.0.0.1:1080'}
-                            rules={[{ required: true, message: '请至少填写一个代理节点' }]}
+                            rules={[{ required: true, message: t("ui.deepAssessments.enterAtLeastOneProxyEndpoint", null, "请至少填写一个代理节点") }]}
                         />
                     ) : null}
                     <Form.Switch
@@ -396,7 +398,7 @@ export default function CreateAssessmentDrawer({ visible, initialProjectId = '',
                         bordered
                         closeIcon={null}
                         className="assessment-form-note"
-                        description="创建后保存为草稿，需要手动点击“开始 / 继续”才会执行。关联项目后，资产范围直接使用资产库中的项目资产。"
+                        description={t("ui.deepAssessments.savedAsADraftExecutionBeginsOnly", null, "创建后保存为草稿，需要手动点击“开始 / 继续”才会执行。关联项目后，资产范围直接使用资产库中的项目资产。")}
                     />
                 </Form>
             )}

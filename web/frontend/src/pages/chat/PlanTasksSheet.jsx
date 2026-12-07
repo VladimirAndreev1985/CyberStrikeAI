@@ -1,16 +1,17 @@
+import { localized } from '../../lib/i18n-core.js';
 import { Button, Empty, Progress, SideSheet, Tag, Typography } from '@douyinfe/semi-ui';
 import { IconRefresh } from '@douyinfe/semi-icons';
 import { useT } from '../../lib/i18n';
 
 const { Text } = Typography;
 
-const TASK_STATUS = {
-    pending: { color: 'grey', label: '待处理' },
-    in_progress: { color: 'blue', label: '进行中' },
-    completed: { color: 'green', label: '已完成' },
-    blocked: { color: 'orange', label: '阻塞' },
-    deleted: { color: 'grey', label: '已删除' }
-};
+const getTaskStatus = localized(t => ({
+    pending: { color: 'grey', label: t("c2.tasks.pending", null, "待处理") },
+    in_progress: { color: 'blue', label: t("update.stateRunning", null, "进行中") },
+    completed: { color: 'green', label: t("timeline.completed", null, "已完成") },
+    blocked: { color: 'orange', label: t("ui.chat.blocked", null, "阻塞") },
+    deleted: { color: 'grey', label: t("agentsPage.deleteOk", null, "已删除") }
+}));
 
 function PlanTasksPanel({ plan, loading, onRefresh }) {
     const t = useT();
@@ -45,7 +46,7 @@ function PlanTasksPanel({ plan, loading, onRefresh }) {
             <div className="chat-plan-list">
                 {tasks.map((task, index) => {
                     const status = String(task.status || 'pending').toLowerCase();
-                    const meta = TASK_STATUS[status] || TASK_STATUS.pending;
+                    const meta = getTaskStatus(t)[status] || getTaskStatus(t).pending;
                     return (
                         <div className={`chat-plan-item ${status === 'in_progress' ? 'is-active' : ''}`} key={task.id || index}>
                             <div className="chat-plan-item-head">

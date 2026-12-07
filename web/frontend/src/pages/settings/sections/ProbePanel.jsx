@@ -692,7 +692,7 @@ export default function ProbePanel({ config, canWrite, reloadConfig }) {
                     />
                 </label>
                 <div className="settings-field">
-                    <Text id={imageModeLabelId} type="tertiary" size="small">图片输入能力</Text>
+                    <Text id={imageModeLabelId} type="tertiary" size="small">{t("ui.settings.imageInputSupport", null, "图片输入能力")}</Text>
                     <Select
                         value={imageMode || ''}
                         onChange={value => update('image_input', value)}
@@ -702,13 +702,13 @@ export default function ProbePanel({ config, canWrite, reloadConfig }) {
                             {
                                 value: '',
                                 label: imageDefault === true
-                                    ? '自动识别（支持图片）'
+                                    ? t("ui.settings.autoDetectImagesSupported", null, "自动识别（支持图片）")
                                     : imageDefault === false
-                                        ? '自动识别（仅文本）'
-                                        : '自动识别'
+                                        ? t("ui.settings.autoDetectTextOnly", null, "自动识别（仅文本）")
+                                        : t("ui.settings.autoDetect", null, "自动识别")
                             },
-                            { value: 'enabled', label: '启用（该模型原生支持识图）' },
-                            { value: 'disabled', label: '禁用（仅文本 / 走下方独立视觉模型）' }
+                            { value: 'enabled', label: t("ui.settings.enabledNativeImageSupport", null, "启用（该模型原生支持识图）") },
+                            { value: 'disabled', label: t("ui.settings.disabledTextOnlySeparateVisionModelBelow", null, "禁用（仅文本 / 走下方独立视觉模型）") }
                         ]}
                         style={{ width: '100%' }}
                     />
@@ -790,9 +790,7 @@ export default function ProbePanel({ config, canWrite, reloadConfig }) {
             />
             {!imageEnabled && (
                 <div className="settings-image-fallback-tip">
-                    <Hint>
-                        当前通道未启用原生图片输入。若所选模型本身不支持识图，可开启下方「视觉分析（analyze_image）」由独立视觉模型代为识别截图与验证码；若模型通过中转接口实际支持识图，可将「图片输入能力」切换为「启用」。
-                    </Hint>
+                    <Hint>{t("ui.settings.nativeImageInputIsDisabledForThis", null, "当前通道未启用原生图片输入。若所选模型本身不支持识图，可开启下方「视觉分析（analyze_image）」由独立视觉模型代为识别截图与验证码；若模型通过中转接口实际支持识图，可将「图片输入能力」切换为「启用」。")}</Hint>
                 </div>
             )}
 
@@ -845,16 +843,16 @@ export default function ProbePanel({ config, canWrite, reloadConfig }) {
                                 </div>
                             )}
                             {[
-                                ['base_url', 'baseUrl', 'API 地址', auditURLPlaceholder],
+                                ['base_url', 'baseUrl', t("settingsBasic.baseUrl", null, "API 地址"), auditURLPlaceholder],
                                 [
                                     'api_key',
                                     'apiKey',
-                                    'API 密钥',
+                                    t("settingsBasic.apiKey", null, "API 密钥"),
                                     auditTypeSafe
                                         ? t('settingsProbe.auditKeyRequiredPlaceholder', null, '必填，不继承主模型')
                                         : t('settingsProbe.auditKeyInheritPlaceholder', null, '留空继承主模型')
                                 ],
-                                ['model', 'model', '模型', auditTypeSafe ? 'jev-latest' : config.openai?.model || '']
+                                ['model', 'model', t("settingsBasic.model", null, "模型"), auditTypeSafe ? 'jev-latest' : config.openai?.model || '']
                             ].map(([field, key, fallback, placeholder]) => (
                                 <label key={field} className="settings-field">
                                     <Text type="tertiary" size="small">{t('settingsBasic.' + key, null, fallback)}</Text>

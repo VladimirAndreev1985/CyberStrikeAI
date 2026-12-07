@@ -1,3 +1,5 @@
+import { useT } from '../../lib/i18n';
+import { localized } from '../../lib/i18n-core.js';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Input, Select, Space, Tag, Typography } from '@douyinfe/semi-ui';
@@ -9,16 +11,17 @@ import { asmApi, continuationStatusMeta, providerMeta, taskStatusMeta } from './
 
 const { Text } = Typography;
 
-const STATUS_FILTER_OPTIONS = [
-    { value: '', label: '全部联动状态' },
-    { value: 'waiting,ready,queued,running,retry', label: '进行中 / 待唤醒' },
-    { value: 'completed', label: '已成功唤醒' },
-    { value: 'agent_consumed', label: 'Agent 已主动读取' },
-    { value: 'user_stopped', label: '用户手动停止取消' },
-    { value: 'failed,cancelled', label: '失败 / 扫描终止' }
-];
+const getStatusFilterOptions = localized(t => ([
+    { value: '', label: t("ui.asmScan.allContinuationStatuses", null, "全部联动状态") },
+    { value: 'waiting,ready,queued,running,retry', label: t("ui.asmScan.inProgressAwaitingWakeUp", null, "进行中 / 待唤醒") },
+    { value: 'completed', label: t("ui.asmScan.successfullyResumed", null, "已成功唤醒") },
+    { value: 'agent_consumed', label: t("ui.asmScan.alreadyReadByTheAgent", null, "Agent 已主动读取") },
+    { value: 'user_stopped', label: t("ui.asmScan.stoppedManuallyByTheUser", null, "用户手动停止取消") },
+    { value: 'failed,cancelled', label: t("ui.asmScan.failedScanTerminated", null, "失败 / 扫描终止") }
+]));
 
 export default function ContinuationsTab({ refreshKey = 0 }) {
+    const t = useT();
     const navigate = useNavigate();
     const [status, setStatus] = useState('');
     const [query, setQuery] = useState('');
@@ -40,7 +43,7 @@ export default function ContinuationsTab({ refreshKey = 0 }) {
 
     const columns = [
         {
-            title: '关联对话',
+            title: t("projects.tabConversations", null, "关联对话"),
             dataIndex: 'conversation_title',
             render: (_, row) => (
                 <Space vertical align="start" spacing={2}>
@@ -50,20 +53,20 @@ export default function ContinuationsTab({ refreshKey = 0 }) {
             )
         },
         {
-            title: '触发来源 / 策略',
+            title: t("ui.asmScan.triggerSourcePolicy", null, "触发来源 / 策略"),
             dataIndex: 'trigger_source',
             width: 190,
             render: (_, row) => (
                 <Space wrap spacing={4}>
                     <Tag color={row.trigger_source === 'task_center' ? 'purple' : 'blue'}>
-                        {row.trigger_source === 'task_center' ? '任务中心托管' : 'Agent MCP 下发'}
+                        {row.trigger_source === 'task_center' ? t("ui.asmScan.managedByTaskCenter", null, "任务中心托管") : t("ui.asmScan.submittedByAgentViaMcp", null, "Agent MCP 下发")}
                     </Tag>
                     <Tag color="cyan">{row.delivery_mode || 'after_turn'}</Tag>
                 </Space>
             )
         },
         {
-            title: '联动状态',
+            title: t("ui.asmScan.continuationStatus", null, "联动状态"),
             dataIndex: 'status',
             width: 200,
             render: (_, row) => {
@@ -77,7 +80,7 @@ export default function ContinuationsTab({ refreshKey = 0 }) {
             }
         },
         {
-            title: '绑定 ASM 任务',
+            title: t("ui.asmScan.linkedAsmTask", null, "绑定 ASM 任务"),
             dataIndex: 'tasks',
             render: tasks => (
                 <Space vertical align="start" spacing={4}>
@@ -92,13 +95,13 @@ export default function ContinuationsTab({ refreshKey = 0 }) {
             )
         },
         {
-            title: '更新时间',
+            title: t("pluginHub.updatedAt", null, "更新时间"),
             dataIndex: 'updated_at',
             width: 165,
             render: v => formatDateTime(v)
         },
         {
-            title: '操作',
+            title: t("common.actions", null, "操作"),
             key: 'action',
             width: 120,
             render: (_, row) => (
@@ -106,9 +109,7 @@ export default function ContinuationsTab({ refreshKey = 0 }) {
                     size="small"
                     icon={<IconComment />}
                     onClick={() => navigate(`/chat?conversation=${encodeURIComponent(row.conversation_id)}`)}
-                >
-                    打开对话
-                </Button>
+                >{t("chatFilesPage.openChat", null, "打开对话")}</Button>
             )
         }
     ];
@@ -117,13 +118,13 @@ export default function ContinuationsTab({ refreshKey = 0 }) {
         <>
             <ErrorBanner error={contRes.error} onRetry={contRes.reload} />
             <SectionCard
-                title="Agent 异步续跑队列"
-                extra={<Text type="tertiary" size="small">{`共 ${total} 条记录`}</Text>}
+                title={t("ui.asmScan.asynchronousAgentContinuationQueue", null, "Agent 异步续跑队列")}
+                extra={<Text type="tertiary" size="small">{t("ui.asmScan.recordsTotal", { v0: (total) }, "共 {{v0}} 条记录")}</Text>}
             >
                 <div className="asm-toolbar">
                     <div className="asm-filter-bar">
                         <Select
-                            optionList={STATUS_FILTER_OPTIONS}
+                            optionList={getStatusFilterOptions(t)}
                             value={status}
                             onChange={val => { setStatus(val || ''); setPage(1); }}
                             style={{ width: 180 }}
@@ -133,18 +134,18 @@ export default function ContinuationsTab({ refreshKey = 0 }) {
                             value={query}
                             onChange={setQuery}
                             onEnterPress={() => { setAppliedQuery(query.trim()); setPage(1); }}
-                            placeholder="搜索对话 ID、任务名称或目标"
+                            placeholder={t("ui.asmScan.searchConversationIdTaskNameOrTarget", null, "搜索对话 ID、任务名称或目标")}
                             style={{ width: 250 }}
                             showClear
                         />
-                        <Button onClick={() => { setAppliedQuery(query.trim()); setPage(1); }}>筛选</Button>
+                        <Button onClick={() => { setAppliedQuery(query.trim()); setPage(1); }}>{t("retrievalLogs.filter", null, "筛选")}</Button>
                     </div>
                 </div>
                 <DataTable
                     columns={columns}
                     dataSource={items}
                     loading={contRes.loading}
-                    emptyText="暂无 ASM Agent 联动记录"
+                    emptyText={t("ui.asmScan.noAsmAgentContinuationRecords", null, "暂无 ASM Agent 联动记录")}
                     pagination={{
                         currentPage: page,
                         pageSize: 20,

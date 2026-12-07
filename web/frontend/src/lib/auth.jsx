@@ -1,3 +1,4 @@
+import { translate } from './i18n-core.js';
 /**
  * 会话与权限：Bearer 令牌保存在 localStorage（与历史版本同一存储键），
  * 启动时调用 /api/auth/validate 刷新角色与权限，401 时整体退出。
@@ -114,6 +115,6 @@ export function AuthProvider({ children }) {
 
 export function useAuth() {
     const context = useContext(AuthContext);
-    if (!context) throw new Error('useAuth 必须在 AuthProvider 内使用');
+    if (!context) throw new Error(translate("ui.shared.useauthMustBeUsedWithinAuthprovider", null, "useAuth 必须在 AuthProvider 内使用"));
     return context;
 }

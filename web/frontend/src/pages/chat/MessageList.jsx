@@ -6,7 +6,7 @@ import { CopyButton, ErrorBanner } from '../../components/ui';
 import { useT } from '../../lib/i18n';
 import { formatDateTime } from '../../lib/format';
 import TurnBody from './TurnBody';
-import { LIVE_STATUS_META, buildHistoryBlocks } from './stream';
+import { getLiveStatusMeta, buildHistoryBlocks } from './stream';
 
 const { Paragraph, Text } = Typography;
 
@@ -55,7 +55,7 @@ const MessageRow = memo(function MessageRow({ message, canDelete, onDeleteTurn }
     const t = useT();
     const isUser = message.role === 'user';
     const isSystem = message.role === 'system';
-    const blocks = useMemo(() => buildHistoryBlocks(message), [message]);
+    const blocks = useMemo(() => buildHistoryBlocks(message), [message, t]);
     const time = message.createdAt ? formatDateTime(message.createdAt) : '';
     const content = String(message.content || '');
 
@@ -102,7 +102,7 @@ const MessageRow = memo(function MessageRow({ message, canDelete, onDeleteTurn }
 
 function LiveRow({ live }) {
     const t = useT();
-    const meta = LIVE_STATUS_META[live.status] || LIVE_STATUS_META.streaming;
+    const meta = getLiveStatusMeta(t)[live.status] || getLiveStatusMeta(t).streaming;
     const elapsed = useElapsed(live.startedAt, live.endedAt, live.status === 'streaming');
     return (
         <div className="chat-msg chat-msg-assistant chat-msg-live">
@@ -125,7 +125,7 @@ function LiveRow({ live }) {
                 {live.error && <div className="chat-live-error">{live.error}</div>}
                 {live.notice && <div className="chat-live-notice">{live.notice}</div>}
                 {live.finalizable === false && (
-                    <div className="chat-live-notice">本轮回复未通过最终化校验，内容可能不完整。</div>
+                    <div className="chat-live-notice">{t("ui.chat.thisResponseFailedFinalizationChecksAndMay", null, "本轮回复未通过最终化校验，内容可能不完整。")}</div>
                 )}
             </div>
         </div>

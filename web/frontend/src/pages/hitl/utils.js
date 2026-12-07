@@ -1,20 +1,21 @@
+import { translate, localized } from '../../lib/i18n-core.js';
 /** HITL 页共用：决策/审批方映射、载荷解析、审批时效文案。 */
 import { formatDateTime } from '../../lib/format';
 
-export const HITL_MODES = [
-    { value: 'off', label: '关闭', hint: '不拦截工具调用' },
-    { value: 'approval', label: '审批模式', hint: '只裁决通过/拒绝' },
-    { value: 'review_edit', label: '审查编辑模式', hint: '可收窄参数后放行' }
-];
+export const getHitlModes = localized(t => ([
+    { value: 'off', label: t("chat.hitlModeOff", null, "关闭"), hint: t("ui.hitl.doNotInterceptToolCalls", null, "不拦截工具调用") },
+    { value: 'approval', label: t("chat.hitlModeApproval", null, "审批模式"), hint: t("ui.hitl.approveOrRejectOnly", null, "只裁决通过/拒绝") },
+    { value: 'review_edit', label: t("hitl.strategyTabReviewEdit", null, "审查编辑模式"), hint: t("ui.hitl.allowAfterRestrictingArguments", null, "可收窄参数后放行") }
+]));
 
-const DECISION_LABEL = { approve: '通过', reject: '拒绝' };
+const getDecisionLabel = localized(t => ({ approve: t("hitl.approve", null, "通过"), reject: t("hitl.reject", null, "拒绝") }));
 const DECISION_COLOR = { approve: 'green', reject: 'red' };
-const DECIDED_BY_LABEL = {
-    human: '人工',
-    audit_agent: '审计 Agent',
-    system: '系统',
-    manual: '手动录入'
-};
+const getDecidedByLabel = localized(t => ({
+    human: t("hitl.reviewerHuman", null, "人工"),
+    audit_agent: t("hitl.reviewerAgent", null, "审计 Agent"),
+    system: t("hitl.reviewerSystem", null, "系统"),
+    manual: t("hitl.reviewerManual", null, "手动录入")
+}));
 
 export function normalizeMode(mode) {
     const value = String(mode || '').trim().toLowerCase().replace(/-/g, '_');
@@ -24,7 +25,7 @@ export function normalizeMode(mode) {
 
 export function modeLabel(mode) {
     const value = normalizeMode(mode);
-    const found = HITL_MODES.find(item => item.value === value);
+    const found = getHitlModes().find(item => item.value === value);
     return found ? found.label : value;
 }
 
@@ -34,12 +35,12 @@ export function reviewerValue(reviewer) {
 }
 
 export function reviewerLabel(reviewer) {
-    return reviewerValue(reviewer) === 'audit_agent' ? '审计 Agent' : '人工审批';
+    return reviewerValue(reviewer) === 'audit_agent' ? translate("hitl.reviewerAgent", null, "审计 Agent") : translate("chat.hitlReviewerHuman", null, "人工审批");
 }
 
 export function decisionLabel(decision) {
     const value = String(decision || '').trim().toLowerCase();
-    return DECISION_LABEL[value] || value || '—';
+    return getDecisionLabel()[value] || value || '—';
 }
 
 export function decisionColor(decision) {
@@ -48,15 +49,15 @@ export function decisionColor(decision) {
 
 export function decidedByLabel(value) {
     const key = String(value || '').trim().toLowerCase();
-    return DECIDED_BY_LABEL[key] || value || '—';
+    return getDecidedByLabel()[key] || value || '—';
 }
 
 export function decisionStatusLabel(status) {
     const key = String(status || '').trim().toLowerCase();
-    if (key === 'pending') return '待审批';
-    if (key === 'decided') return '已裁决';
-    if (key === 'timeout') return '超时自动拒绝';
-    if (key === 'cancelled') return '已取消';
+    if (key === 'pending') return translate("ui.hitl.awaitingApproval", null, "待审批");
+    if (key === 'decided') return translate("ui.hitl.decided", null, "已裁决");
+    if (key === 'timeout') return translate("ui.hitl.rejectedAfterTimeout", null, "超时自动拒绝");
+    if (key === 'cancelled') return translate("c2.tasks.cancelled", null, "已取消");
     return status || '—';
 }
 
@@ -91,10 +92,10 @@ export function payloadArguments(payload) {
 export function contextBlocks(payload) {
     if (!payload || typeof payload !== 'object') return [];
     return [
-        { key: 'userMessage', label: '用户消息', value: payload.userMessage },
-        { key: 'thinking', label: '思考', value: payload.thinking },
-        { key: 'reasoningChain', label: '推理链', value: payload.reasoningChain },
-        { key: 'planning', label: '计划', value: payload.planning }
+        { key: 'userMessage', label: translate("ui.hitl.userMessage", null, "用户消息"), value: payload.userMessage },
+        { key: 'thinking', label: translate("ui.hitl.thinking", null, "思考"), value: payload.thinking },
+        { key: 'reasoningChain', label: translate("hitl.fieldReasoning", null, "推理链"), value: payload.reasoningChain },
+        { key: 'planning', label: translate("ui.hitl.plan", null, "计划"), value: payload.planning }
     ].filter(item => String(item.value || '').trim());
 }
 
@@ -110,13 +111,13 @@ export function approvalDeadlineText(payload) {
     const approval = payload?.hitlApproval;
     if (!approval || typeof approval !== 'object') return '';
     const timeoutSeconds = Number(approval.timeoutSeconds) || 0;
-    if (timeoutSeconds <= 0) return '无超时限制';
+    if (timeoutSeconds <= 0) return translate("ui.hitl.noTimeout", null, "无超时限制");
     const expiresAt = approval.expiresAt ? new Date(approval.expiresAt) : null;
     if (expiresAt && Number.isFinite(expiresAt.getTime())) {
-        if (expiresAt.getTime() <= Date.now()) return `已于 ${formatDateTime(expiresAt)} 到期`;
-        return `${formatDateTime(expiresAt)} 截止`;
+        if (expiresAt.getTime() <= Date.now()) return translate("ui.hitl.expiredAt", { v0: (formatDateTime(expiresAt)) }, "已于 {{v0}} 到期");
+        return translate("ui.hitl.deadline", { v0: (formatDateTime(expiresAt)) }, "{{v0}} 截止");
     }
-    return `${timeoutSeconds} 秒内需裁决`;
+    return translate("ui.hitl.decisionRequiredWithinSeconds", { v0: (timeoutSeconds) }, "{{v0}} 秒内需裁决");
 }
 
 export function formatHitlTime(value) {
@@ -133,8 +134,8 @@ export function parseToolTokens(text) {
 
 export function summarizePayload(payload) {
     const parts = [];
-    if (payload?.userMessage) parts.push('用户消息');
-    if (payload?.thinking) parts.push('思考');
-    if (payload?.executionResult) parts.push('执行结果');
+    if (payload?.userMessage) parts.push(translate("ui.hitl.userMessage", null, "用户消息"));
+    if (payload?.thinking) parts.push(translate("ui.hitl.thinking", null, "思考"));
+    if (payload?.executionResult) parts.push(translate("hitl.fieldExecutionResult", null, "执行结果"));
     return parts.length ? parts.join(' · ') : '—';
 }

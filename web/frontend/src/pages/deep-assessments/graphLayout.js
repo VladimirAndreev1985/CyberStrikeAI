@@ -1,12 +1,13 @@
+import { localized } from '../../lib/i18n-core.js';
 import { graphParents } from '../../components/graph-parents.js';
 
-const RELATION_STYLES = [
-    { label: '规划与依赖', color: '#548df0', relations: ['plans', 'hypothesizes', 'depends_on'] },
-    { label: '产出与证据', color: '#24aa94', relations: ['produces', 'supports', 'derives', 'reviews'] },
-    { label: '线索与引用', color: '#aa78e8', relations: ['guides', 'informs'] },
-    { label: '执行与记录', color: '#dc913a', relations: ['executes', 'records', 'summarizes'] },
-    { label: '归档与其他', color: '#8b9bb3', relations: [] }
-];
+const getRelationStyles = localized(t => ([
+    { label: t("ui.deepAssessments.planningAndDependencies", null, "规划与依赖"), color: '#548df0', relations: ['plans', 'hypothesizes', 'depends_on'] },
+    { label: t("ui.deepAssessments.outputsAndEvidence", null, "产出与证据"), color: '#24aa94', relations: ['produces', 'supports', 'derives', 'reviews'] },
+    { label: t("ui.deepAssessments.leadsAndReferences", null, "线索与引用"), color: '#aa78e8', relations: ['guides', 'informs'] },
+    { label: t("ui.deepAssessments.executionAndRecords", null, "执行与记录"), color: '#dc913a', relations: ['executes', 'records', 'summarizes'] },
+    { label: t("ui.deepAssessments.archivesAndOther", null, "归档与其他"), color: '#8b9bb3', relations: [] }
+]));
 
 const isDetail = node => node.boundary || ['receipt', 'observation', 'memory'].includes(node.kind);
 
@@ -41,7 +42,7 @@ export function prepareGraph(graph) {
     const edges = (graph?.edges || [])
         .filter(edge => nodes.has(edge.source) && nodes.has(edge.target))
         .map(edge => {
-            const style = RELATION_STYLES.find(item => item.relations.includes(edge.relation)) || RELATION_STYLES.at(-1);
+            const style = getRelationStyles().find(item => item.relations.includes(edge.relation)) || getRelationStyles().at(-1);
             styles.add(style);
             const key = JSON.stringify([edge.source, edge.target, edge.relation, edge.projection]);
             const occurrence = edgeOccurrences.get(key) || 0;
@@ -81,7 +82,7 @@ export function prepareGraph(graph) {
         layoutEdges,
         backbone,
         overview,
-        legend: RELATION_STYLES.filter(style => styles.has(style)),
+        legend: getRelationStyles().filter(style => styles.has(style)),
         dense: nodes.size > 20 || edges.length > nodes.size * 1.5
     };
 }

@@ -7,10 +7,10 @@ export const REASONING_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 
 export function reasoningSummary(t, mode, effort) {
     if (mode !== 'off' && effort) {
-        const labels = { low: '低', medium: '中', high: '高', xhigh: '超高', max: 'ultra' };
+        const labels = { low: t("dashboard.riskLow", null, "低"), medium: t("chat.reasoningEffortLabels.medium", null, "中"), high: t("chat.reasoningEffortLabels.high", null, "高"), xhigh: t("chat.reasoningEffortLabels.xhigh", null, "超高"), max: 'ultra' };
         return t(`chat.reasoningEffortLabels.${effort}`, null, labels[effort]);
     }
-    const labels = { default: '跟随系统', off: '关闭', on: '开启', auto: '自动' };
+    const labels = { default: t("chat.reasoningModeDefault", null, "跟随系统"), off: t("chat.hitlModeOff", null, "关闭"), on: t("chat.reasoningModeOn", null, "开启"), auto: t("chat.reasoningModeAuto", null, "自动") };
     return t(`chat.reasoningMode${mode[0].toUpperCase()}${mode.slice(1)}`, null, labels[mode]);
 }
 

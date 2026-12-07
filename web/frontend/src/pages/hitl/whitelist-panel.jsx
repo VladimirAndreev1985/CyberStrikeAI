@@ -45,15 +45,15 @@ export default function WhitelistPanel({ canWrite, refreshKey = 0 }) {
         setSaving('post');
         try {
             const payload = await api.post('/hitl/tool-whitelist', { sensitiveTools: tokens });
-            toastSuccess(payload?.hitlGlobalWhitelistMerged ? '已合并到全局白名单' : '没有新增工具，白名单未变化');
+            toastSuccess(payload?.hitlGlobalWhitelistMerged ? t("ui.hitl.mergedIntoGlobalAllowlist", null, "已合并到全局白名单") : t("ui.hitl.noNewToolsAllowlistUnchanged", null, "没有新增工具，白名单未变化"));
             setText((payload?.hitlGlobalToolWhitelist || tokens).join('\n'));
             reload({ silent: true });
         } catch (err) {
-            toastError(err, '合并白名单失败');
+            toastError(err, t("ui.hitl.failedToMergeAllowlist", null, "合并白名单失败"));
         } finally {
             setSaving('');
         }
-    }, [reload, tokens]);
+    }, [reload, tokens, t]);
 
     return (
         <SectionCard
@@ -67,19 +67,17 @@ export default function WhitelistPanel({ canWrite, refreshKey = 0 }) {
                     <Button size="small" disabled={!canWrite || !dirty} loading={saving === 'put'} onClick={save}>
                         {t('common.save', null, '保存')}
                     </Button>
-                    <Button size="small" theme="light" disabled={!canWrite || !tokens.length} loading={saving === 'post'} onClick={merge}>
-                        合并追加
-                    </Button>
+                    <Button size="small" theme="light" disabled={!canWrite || !tokens.length} loading={saving === 'post'} onClick={merge}>{t("ui.hitl.mergeAndAppend", null, "合并追加")}</Button>
                 </Space>
             )}
         >
             <ErrorBanner error={error} onRetry={() => reload()} />
             <div className="hitl-whitelist-meta">
                 <Text type="tertiary" size="small">
-                    {`共 ${tokens.length} 项`}
-                    {data?.defaultReviewer ? ` · 默认审批方：${reviewerLabel(data.defaultReviewer)}` : ''}
+                    {t("ui.hitl.itemsTotal", { v0: (tokens.length) }, "共 {{v0}} 项")}
+                    {data?.defaultReviewer ? t("ui.hitl.defaultReviewer6d0fea", { v0: (reviewerLabel(data.defaultReviewer)) }, " · 默认审批方：{{v0}}") : ''}
                 </Text>
-                {dirty && <Tag size="small" color="amber">有未保存修改</Tag>}
+                {dirty && <Tag size="small" color="amber">{t("toolGuard.unsaved", null, "有未保存修改")}</Tag>}
             </div>
             <TextArea
                 rows={10}

@@ -19,7 +19,7 @@ export const UI_PERMISSIONS = [
     'assessments:write', 'project:write', 'vulnerability:write'
 ];
 
-const translations = new Map(['zh-CN', 'en-US'].map(lang => [
+const translations = new Map(['zh-CN', 'en-US', 'ru-RU', 'ar-SA'].map(lang => [
     lang, JSON.parse(readFileSync(new URL(`../../static/i18n/${lang}.json`, import.meta.url), 'utf8'))
 ]));
 // Use the real dictionaries, not stubbed translations that hide localization changes.
@@ -275,7 +275,7 @@ class MockApi {
             entry.status = response.status ?? 200;
             return;
         }
-        const language = /^\/static\/i18n\/(zh-CN|en-US)\.json$/.exec(url.pathname)?.[1];
+        const language = /^\/static\/i18n\/(zh-CN|en-US|ru-RU|ar-SA)\.json$/.exec(url.pathname)?.[1];
         if (method === 'GET' && language) return route.fulfill({ json: translations.get(language) });
         // Only local Vite modules/documents and static visual assets may reach the dev server.
         // fetch/XHR outside the explicitly mocked endpoints is never passed through.
@@ -290,8 +290,9 @@ class MockApi {
 
 export const test = base.extend({
     authenticated: [true, { option: true }],
+    appLanguage: ['zh-CN', { option: true }],
     appPermissions: [UI_PERMISSIONS, { option: true }],
-    mockApi: [async ({ context, authenticated, appPermissions }, use, testInfo) => {
+    mockApi: [async ({ context, authenticated, appPermissions, appLanguage }, use, testInfo) => {
         const session = {
             token: FAKE_TOKEN, expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
             user: { id: 'FAKE-PLAYWRIGHT-USER', username: 'FAKE_TEST_USER', display_name: '示例用户' },
@@ -307,16 +308,16 @@ export const test = base.extend({
             mock.unexpected.push(`Blocked WebSocket: ${url.href}`);
             socket.close();
         });
-        await context.addInitScript(({ session, authenticated, origin }) => {
+        await context.addInitScript(({ session, authenticated, origin, appLanguage }) => {
             if (location.origin !== origin || localStorage.getItem('FAKE_PLAYWRIGHT_SEEDED')) return;
             localStorage.clear();
             localStorage.setItem('FAKE_PLAYWRIGHT_SEEDED', '1');
-            localStorage.setItem('csai_lang', 'zh-CN');
+            localStorage.setItem('csai_lang', appLanguage);
             localStorage.setItem('cyberstrike-theme', 'system');
             localStorage.setItem('csai-nav-collapsed', '0');
             localStorage.setItem('csai-chat-agent-mode', JSON.stringify('single'));
             if (authenticated) localStorage.setItem('cyberstrike-auth', JSON.stringify(session));
-        }, { session, authenticated, origin: ORIGIN });
+        }, { session, authenticated, origin: ORIGIN, appLanguage });
         await use(mock);
         if (testInfo.status !== testInfo.expectedStatus) console.error('Fixture writes:', JSON.stringify(mock.writes()));
         await testInfo.attach('fixture-api-log', {

@@ -99,7 +99,7 @@ export default function AssessmentList({ onOpen }) {
     const removeTask = task => {
         confirmAction({
             title: t('deepAssessments.delete', null, '删除'),
-            content: `删除测评「${task.name || task.id}」？关联执行会话仍保留。`,
+            content: t("ui.deepAssessments.deleteAssessmentLinkedExecutionConversationsWillRemain", { v0: (task.name || task.id) }, "删除测评「{{v0}}」？关联执行会话仍保留。"),
             okText: t('deepAssessments.delete', null, '删除'),
             onOk: async () => {
                 try {
@@ -149,7 +149,7 @@ export default function AssessmentList({ onOpen }) {
             }
         },
         {
-            title: '进度',
+            title: t("ui.deepAssessments.progress", null, "进度"),
             width: 190,
             align: 'left',
             render: (_, record) => {
@@ -159,7 +159,7 @@ export default function AssessmentList({ onOpen }) {
                 return (
                     <div className="assessment-progress">
                         <Progress percent={progress.percent} showInfo size="small" strokeWidth={6} />
-                        <Text type="tertiary" size="small">{progress.done} / {progress.total} 意图</Text>
+                        <Text type="tertiary" size="small">{progress.done} / {progress.total}{t("ui.deepAssessments.explorationStepsa694e5", null, " 意图")}</Text>
                     </div>
                 );
             }
@@ -177,13 +177,11 @@ export default function AssessmentList({ onOpen }) {
             render: value => formatDateTime(value)
         },
         {
-            title: '操作',
+            title: t("common.actions", null, "操作"),
             width: 150,
             render: (_, record) => (
                 <Space spacing={4}>
-                    <Button theme="borderless" size="small" onClick={() => onOpen?.(record.id)}>
-                        进入
-                    </Button>
+                    <Button theme="borderless" size="small" onClick={() => onOpen?.(record.id)}>{t("ui.deepAssessments.open", null, "进入")}</Button>
                     <Button
                         theme="borderless"
                         type="danger"
@@ -260,7 +258,7 @@ export default function AssessmentList({ onOpen }) {
                         <Button size="small" disabled={page === 0} onClick={() => setPage(value => Math.max(0, value - 1))}>
                             {t('deepAssessments.previous', null, '上一页')}
                         </Button>
-                        <Text type="tertiary">第 {page + 1} 页</Text>
+                        <Text type="tertiary">{t("ui.deepAssessments.page", null, "第 ")}{page + 1}{t("ui.deepAssessments.label", null, " 页")}</Text>
                         <Button size="small" disabled={!resource.data?.has_more} onClick={() => setPage(value => value + 1)}>
                             {t('deepAssessments.next', null, '下一页')}
                         </Button>

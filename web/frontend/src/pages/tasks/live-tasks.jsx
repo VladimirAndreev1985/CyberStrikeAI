@@ -1,3 +1,4 @@
+import { localized } from '../../lib/i18n-core.js';
 /** 运行中任务（Agent Loop）：只读视图 + 自动刷新 + 跳转会话。 */
 import { useNavigate } from 'react-router-dom';
 import { Button, Space, Tag, Typography } from '@douyinfe/semi-ui';
@@ -11,11 +12,11 @@ import { durationText, errorProp } from './helpers';
 
 const { Text } = Typography;
 
-const RUN_STATUS = {
-    running: { label: '执行中', color: 'blue' },
-    cancelling: { label: '取消中', color: 'amber' },
-    cleaning: { label: '清理中', color: 'amber' }
-};
+const getRunStatus = localized(t => ({
+    running: { label: t("c2.tasks.running", null, "执行中"), color: 'blue' },
+    cancelling: { label: t("tasks.statusCancelling", null, "取消中"), color: 'amber' },
+    cleaning: { label: t("tasks.statusCleaning", null, "清理中"), color: 'amber' }
+}));
 
 export default function LiveTasks() {
     const t = useT();
@@ -44,7 +45,7 @@ export default function LiveTasks() {
             dataIndex: 'status',
             width: 110,
             render: value => {
-                const meta = RUN_STATUS[String(value || '')] || { label: value || '—', color: 'blue' };
+                const meta = getRunStatus(t)[String(value || '')] || { label: value || '—', color: 'blue' };
                 return <Tag size="small" color={meta.color}>{meta.label}</Tag>;
             }
         },
@@ -87,8 +88,8 @@ export default function LiveTasks() {
 
     return (
         <SectionCard
-            title={`${t('tasks.runningLabel', null, '执行中')}任务（Agent Loop）`}
-            description="当前进程中正在执行的 Agent 任务；每 6 秒自动刷新。"
+            title={t("ui.tasks.tasksAgentLoop", { v0: (t('tasks.runningLabel', null, '执行中')) }, "{{v0}}任务（Agent Loop）")}
+            description={t("ui.tasks.agentTasksRunningInTheCurrentProcess", null, "当前进程中正在执行的 Agent 任务；每 6 秒自动刷新。")}
             extra={(
                 <Button icon={<IconRefresh />} theme="borderless" loading={tasks.loading} onClick={() => tasks.reload()}>
                     {t('common.refresh', null, '刷新')}

@@ -1,3 +1,4 @@
+import { localized } from '../../lib/i18n-core.js';
 /** 资产概览：统计卡、协议分布、扫描覆盖、最近资产。 */
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -18,11 +19,11 @@ import './page.css';
 
 const { Text } = Typography;
 
-const PERIODS = [
-    { value: 7, label: '7 天' },
-    { value: 30, label: '30 天' },
-    { value: 90, label: '90 天' }
-];
+const getPeriods = localized(t => ([
+    { value: 7, label: t("assets.days7", null, "7 天") },
+    { value: 30, label: t("assets.days30", null, "30 天") },
+    { value: 90, label: t("assets.days90", null, "90 天") }
+]));
 
 function percentOf(count, total) {
     const value = Number(count || 0);
@@ -163,13 +164,13 @@ export default function AssetOverviewPage() {
         <div className="asset-overview-page">
             <PageHeader
                 title={t('assets.overviewTitle', null, '资产概览')}
-                description="汇总资产规模、服务类型、扫描覆盖与最近发现情况。"
+                description={t("ui.assetOverview.overviewOfAssetsServiceTypesScanCoverage", null, "汇总资产规模、服务类型、扫描覆盖与最近发现情况。")}
                 extra={(
                     <Space>
                         <RadioGroup
                             type="button"
                             value={days}
-                            options={PERIODS}
+                            options={getPeriods(t)}
                             onChange={event => setDays(Number(event.target.value) || 30)}
                         />
                         <Button icon={<IconRefresh />} onClick={() => { statsRes.reload(); recentRes.reload(); }}>
@@ -258,12 +259,12 @@ export default function AssetOverviewPage() {
                 </SectionCard>
                 <SectionCard
                     className="asset-overview-card"
-                    title="观察覆盖"
-                    description="有成功回执的测评观察，或带成功工具回执的已确认项目事实。同一资产只计一次，不替代上面的扫描覆盖。"
+                    title={t("ui.assetOverview.observationCoverage", null, "观察覆盖")}
+                    description={t("ui.assetOverview.assessmentObservationsWithSuccessfulExecutionResultsOr", null, "有成功回执的测评观察，或带成功工具回执的已确认项目事实。同一资产只计一次，不替代上面的扫描覆盖。")}
                     extra={<Text type="tertiary" size="small">{`${stats.observation?.observed || 0} / ${stats.observation?.total || stats.total || 0}`}</Text>}
                 >
                     <div className="asset-overview-coverage">
-                        <Text type="tertiary" size="small">已有观察证据</Text>
+                        <Text type="tertiary" size="small">{t("deepAssessments.exploration.coverageObserved", null, "已有观察证据")}</Text>
                         <Progress
                             percent={Number(stats.observation?.rate || 0)}
                             format={percent => `${percent}%`}
@@ -274,7 +275,7 @@ export default function AssetOverviewPage() {
 
             {canRead && (<SectionCard
                 title={t('assets.recentAssets', null, '最近资产')}
-                description="按最近发现时间排列的前 10 条资产。"
+                description={t("ui.assetOverview.the10MostRecentlyDiscoveredAssets", null, "按最近发现时间排列的前 10 条资产。")}
                 extra={(
                     <Button theme="borderless" onClick={() => navigate('/asset-library')}>
                         {t('assets.viewLibrary', null, '查看资产库')}

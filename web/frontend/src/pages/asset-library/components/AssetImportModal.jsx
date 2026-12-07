@@ -60,7 +60,7 @@ export default function AssetImportModal({ visible, projects, defaultProjectId, 
         } catch (parseError) {
             return { records: [], error: parseError.message };
         }
-    }, [text, format, projects, defaultProjectId]);
+    }, [text, format, projects, defaultProjectId, t]);
 
     const records = parsed.records;
     const valid = records.filter(record => !record.error);
@@ -89,7 +89,7 @@ export default function AssetImportModal({ visible, projects, defaultProjectId, 
         const name = String(file.name || '');
         const extension = name.split('.').pop().toLowerCase();
         if (!['xlsx', 'csv', 'json', 'txt'].includes(extension)) {
-            setError('仅支持 .xlsx / .csv / .json / .txt 文件');
+            setError(t("ui.assetLibrary.onlyXlsxCsvJsonTxtFilesAre", null, "仅支持 .xlsx / .csv / .json / .txt 文件"));
             return;
         }
         if (file.size > 100 * 1024 * 1024) {

@@ -335,3 +335,7 @@ body[theme-mode="dark"] :is(.cs-severity-tag, .cs-stat-card)[data-severity="crit
 @media (prefers-reduced-motion: reduce) {
     .cs-sider, .cs-stat-card, .cs-nav { transition: none; }
 }
+
+/* Keep language selection available before signing in. */
+.cs-login-language { display: flex; align-items: center; gap: 10px; justify-content: flex-end; margin-bottom: 20px; }
+.cs-login-language .semi-select { min-width: 150px; }

@@ -1,3 +1,4 @@
+import { roleDisplayName } from '../../lib/built-in-roles';
 /** 新建批量任务队列：任务列表、角色、项目、代理模式、审批策略、调度与并发。 */
 import { useEffect, useState } from 'react';
 import { Checkbox, Input, Select, TextArea, Typography } from '@douyinfe/semi-ui';
@@ -6,7 +7,7 @@ import { useT } from '../../lib/i18n';
 import { activeProjectOptions } from '../../lib/project-options';
 import { useAuth } from '../../lib/auth';
 import { Drawer, toastError, toastSuccess } from '../../components/ui';
-import { AGENT_MODES, HITL_POLICIES, SCHEDULE_MODES, errText } from './helpers';
+import { getAgentModes, getHitlPolicies, getScheduleModes, errText } from './helpers';
 
 const { Text } = Typography;
 
@@ -143,7 +144,7 @@ export default function QueueFormModal({ visible, onCancel, onCreated }) {
                         value={form.role}
                         style={{ width: '100%' }}
                         optionList={[{ value: '', label: t('batchImportModal.defaultRole', null, '默认') },
-                            ...roles.map(item => ({ value: item.name, label: item.name }))]}
+                            ...roles.map(item => ({ value: item.name, label: roleDisplayName(item.name, t) }))]}
                         onChange={value => update({ role: value })}
                     />
                     <Text type="tertiary" size="small">{t('batchImportModal.roleHint', null, '选择一个角色，所有任务将使用该角色的配置（提示词和工具）执行。')}</Text>
@@ -166,7 +167,7 @@ export default function QueueFormModal({ visible, onCancel, onCreated }) {
                     <Select
                         value={form.agentMode}
                         style={{ width: '100%' }}
-                        optionList={AGENT_MODES}
+                        optionList={getAgentModes(t)}
                         onChange={value => update({ agentMode: value })}
                     />
                     <Text type="tertiary" size="small">{t('batchImportModal.agentModeHint', null, '与对话页一致：Pi 单代理，或 Deep / Plan-Execute / Supervisor（后三种需已启用多代理）。')}</Text>
@@ -174,7 +175,7 @@ export default function QueueFormModal({ visible, onCancel, onCreated }) {
             </div>
 
             <div className="task-form-field">
-                <Text strong size="small">资产范围</Text>
+                <Text strong size="small">{t("assets.scopeLabel", null, "资产范围")}</Text>
                 {collections.length ? (
                     <Select
                         value={form.collectionId}
@@ -182,18 +183,18 @@ export default function QueueFormModal({ visible, onCancel, onCreated }) {
                         disabled={!form.projectId}
                         optionList={[{
                             value: '',
-                            label: assetTotal == null ? '资产库中该项目的全部资产' : `资产库中该项目的全部资产（${assetTotal}）`
+                            label: assetTotal == null ? t("ui.tasks.allAssetsOfThisProjectInThe", null, "资产库中该项目的全部资产") : t("ui.tasks.allAssetsOfThisProjectInThe6411a6", { v0: (assetTotal) }, "资产库中该项目的全部资产（{{v0}}）")
                         }, ...collections.map(item => ({ value: item.id, label: `${item.name}（${item.member_count || 0}）` }))]}
                         onChange={value => update({ collectionId: value || '' })}
                     />
                 ) : (
                     <Text type="tertiary" size="small">
                         {form.projectId
-                            ? (assetTotal == null ? '资产库中该项目的全部资产' : `资产库中该项目的全部资产（${assetTotal}）`)
-                            : '选择项目后，使用资产库里该项目的资产。'}
+                            ? (assetTotal == null ? t("ui.tasks.allAssetsOfThisProjectInThe", null, "资产库中该项目的全部资产") : t("ui.tasks.allAssetsOfThisProjectInThe6411a6", { v0: (assetTotal) }, "资产库中该项目的全部资产（{{v0}}）"))
+                            : t("ui.tasks.selectAProjectToUseItsAssets", null, "选择项目后，使用资产库里该项目的资产。")}
                     </Text>
                 )}
-                <Text type="tertiary" size="small">与对话、深度测评共用资产库。只有信息收集保存过检索结果时，才需要从中缩小范围。</Text>
+                <Text type="tertiary" size="small">{t("ui.tasks.usesTheSameAssetLibraryAsConversations", null, "与对话、深度测评共用资产库。只有信息收集保存过检索结果时，才需要从中缩小范围。")}</Text>
             </div>
 
             <div className="task-form-field">
@@ -213,7 +214,7 @@ export default function QueueFormModal({ visible, onCancel, onCreated }) {
                     <Select
                         value={form.hitlPolicy}
                         style={{ width: '100%' }}
-                        optionList={HITL_POLICIES}
+                        optionList={getHitlPolicies(t)}
                         onChange={value => update({ hitlPolicy: value })}
                     />
                 </div>
@@ -236,7 +237,7 @@ export default function QueueFormModal({ visible, onCancel, onCreated }) {
                     <Select
                         value={form.scheduleMode}
                         style={{ width: '100%' }}
-                        optionList={SCHEDULE_MODES}
+                        optionList={getScheduleModes(t)}
                         onChange={value => update({ scheduleMode: value })}
                     />
                 </div>

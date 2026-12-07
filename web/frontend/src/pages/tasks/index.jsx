@@ -17,7 +17,7 @@ import QueueFormModal from './queue-form';
 import QueueDetailDrawer from './queue-detail';
 import LiveTasks from './live-tasks';
 import {
-    QUEUE_STATUS_FILTERS, agentModeLabel, errText, errorProp, queueStats, queueStatusView
+    getQueueStatusFilters, agentModeLabel, errText, errorProp, queueStats, queueStatusView
 } from './helpers';
 import './page.css';
 
@@ -93,7 +93,7 @@ export default function TasksPage() {
     const startQueue = async (record) => {
         try {
             await api.post(`/batch-tasks/${record.id}/start`);
-            toastSuccess('已开始执行');
+            toastSuccess(t("ui.tasks.executionStarted", null, "已开始执行"));
             refresh();
         } catch (error) {
             toastError(errText(error, t('tasks.startBatchQueueFailed', null, '启动批量任务失败')));
@@ -122,7 +122,7 @@ export default function TasksPage() {
         onOk: async () => {
             try {
                 await api.post(`/batch-tasks/${record.id}/rerun`);
-                toastSuccess('已开始重跑');
+                toastSuccess(t("ui.tasks.rerunStarted", null, "已开始重跑"));
                 refresh();
             } catch (error) {
                 toastError(errText(error, t('tasks.rerunQueueFailed', null, '重跑批量任务失败')));
@@ -194,7 +194,7 @@ export default function TasksPage() {
             }
         },
         {
-            title: '进度',
+            title: t("ui.deepAssessments.progress", null, "进度"),
             dataIndex: 'progress',
             width: 190,
             render: (value, record) => {
@@ -220,7 +220,7 @@ export default function TasksPage() {
             render: (value, record) => (
                 <Text size="small">
                     {value === 'cron'
-                        ? `Cron · ${record.cronExpr || ''}${record.scheduleEnabled === false ? '（已暂停）' : ''}`
+                        ? `Cron · ${record.cronExpr || ''}${record.scheduleEnabled === false ? t("ui.tasks.paused", null, "（已暂停）") : ''}`
                         : t('batchImportModal.scheduleModeManual', null, '手工执行')}
                 </Text>
             )
@@ -245,9 +245,7 @@ export default function TasksPage() {
                             {t('tasks.statusPaused', null, '已暂停')}
                         </Button>
                     ) : (
-                        <Button size="small" theme="borderless" disabled={!canWrite} onClick={() => startQueue(record)}>
-                            开始执行
-                        </Button>
+                        <Button size="small" theme="borderless" disabled={!canWrite} onClick={() => startQueue(record)}>{t("batchQueueDetailModal.startExecute", null, "开始执行")}</Button>
                     )}
                     <Button
                         size="small"
@@ -291,7 +289,7 @@ export default function TasksPage() {
                 onChange={key => navigate(undefined, key)}
                 tabList={[
                     { itemKey: 'queues', tab: t('tasks.batchQueueTitle', null, '批量任务队列') },
-                    { itemKey: 'live', tab: `${t('tasks.runningLabel', null, '执行中')}任务` }
+                    { itemKey: 'live', tab: t("ui.tasks.tasks", { v0: (t('tasks.runningLabel', null, '执行中')) }, "{{v0}}任务") }
                 ]}
                 className="task-tabs"
             />
@@ -317,7 +315,7 @@ export default function TasksPage() {
                             value={statusFilter}
                             onChange={value => { setStatusFilter(value); setPage(1); }}
                             style={{ width: 150 }}
-                            optionList={QUEUE_STATUS_FILTERS}
+                            optionList={getQueueStatusFilters(t)}
                         />
                     </div>
                     <DataTable

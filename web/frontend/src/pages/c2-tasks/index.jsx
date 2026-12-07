@@ -15,7 +15,7 @@ import {
 import { formatDateTime } from '../../lib/format';
 import * as c2 from '../c2-sessions/components/c2-api';
 import {
-    TASK_STATUS_COLOR, TASK_STATUS_OPTIONS, TASK_TYPES, TimePresetBar, TimeText,
+    TASK_STATUS_COLOR, getTaskStatusOptions, TASK_TYPES, TimePresetBar, TimeText,
     formatDurationMs, presetToSince
 } from '../c2-sessions/components/c2-shared';
 import CreateTaskModal from './CreateTaskModal';
@@ -230,7 +230,7 @@ export default function C2TasksPage() {
                             value={status}
                             onChange={value => { setStatus(value || ''); setPage(1); }}
                             style={{ width: 160 }}
-                            optionList={[{ value: '', label: t('c2.tasks.filterAllStatuses', null, '全部状态') }, ...TASK_STATUS_OPTIONS]}
+                            optionList={[{ value: '', label: t('c2.tasks.filterAllStatuses', null, '全部状态') }, ...getTaskStatusOptions(t)]}
                         />
                     </div>
                     <div className="c2-field">

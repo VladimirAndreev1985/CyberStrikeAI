@@ -1,3 +1,4 @@
+import { translate } from '../../lib/i18n-core.js';
 /** 外部 MCP 配置：列表、启停、JSON 表单新增/编辑、删除。 */
 import { useCallback, useMemo, useState } from 'react';
 import { Banner, Button, Space, Tag, TextArea, Typography } from '@douyinfe/semi-ui';
@@ -31,21 +32,21 @@ const EXAMPLE_CONFIG = {
 };
 
 function validateConfigMap(raw, { editingName }) {
-    if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return { error: '配置必须是 JSON 对象' };
+    if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return { error: translate("ui.mcpManagement.configurationMustBeAJsonObject", null, "配置必须是 JSON 对象") };
     const names = Object.keys(raw);
-    if (!names.length) return { error: '至少需要一个 MCP 配置' };
-    if (editingName && !raw[editingName]) return { error: `编辑模式下 JSON 必须包含配置名称 "${editingName}"` };
+    if (!names.length) return { error: translate("ui.mcpManagement.atLeastOneMcpConfigurationIsRequired", null, "至少需要一个 MCP 配置") };
+    if (editingName && !raw[editingName]) return { error: translate("ui.mcpManagement.inEditModeJsonMustContainConfiguration", { v0: (editingName) }, "编辑模式下 JSON 必须包含配置名称 \"{{v0}}\"") };
     for (const name of names) {
-        if (!name.trim()) return { error: '配置名称不能为空' };
+        if (!name.trim()) return { error: translate("ui.mcpManagement.configurationNameMustNotBeEmpty", null, "配置名称不能为空") };
         const config = raw[name];
         if (config === null || typeof config !== 'object' || Array.isArray(config)) {
-            return { error: `"${name}" 的配置必须是对象` };
+            return { error: translate("ui.mcpManagement.configurationForMustBeAnObject", { v0: (name) }, "\"{{v0}}\" 的配置必须是对象") };
         }
         delete config.external_mcp_enable;
         const transport = config.type || config.transport || (config.command ? 'stdio' : (config.url ? 'http' : ''));
-        if (!transport) return { error: `"${name}" 需要指定 command（stdio）或 url + type（http/sse）` };
-        if (transport === 'stdio' && !config.command) return { error: `"${name}" 的 stdio 模式需要 command` };
-        if ((transport === 'http' || transport === 'sse') && !config.url) return { error: `"${name}" 的 ${transport} 模式需要 url` };
+        if (!transport) return { error: translate("ui.mcpManagement.requiresCommandStdioOrUrlTypeHttp", { v0: (name) }, "\"{{v0}}\" 需要指定 command（stdio）或 url + type（http/sse）") };
+        if (transport === 'stdio' && !config.command) return { error: translate("ui.mcpManagement.requiresCommandInStdioMode", { v0: (name) }, "\"{{v0}}\" 的 stdio 模式需要 command") };
+        if ((transport === 'http' || transport === 'sse') && !config.url) return { error: translate("ui.mcpManagement.requiresUrlInMode", { v0: (name), v1: (transport) }, "\"{{v0}}\" 的 {{v1}} 模式需要 url") };
     }
     return { error: '', names };
 }
@@ -107,7 +108,7 @@ export default function ExternalMcpPanel({ canWrite, onChanged, refreshKey = 0 }
         setBusy(name);
         try {
             await api.post(`/external-mcp/${encodeURIComponent(name)}/${action}`, {});
-            toastSuccess(action === 'start' ? '已提交启动请求，正在后台连接' : '外部 MCP 已停止');
+            toastSuccess(action === 'start' ? t("ui.mcpManagement.startRequestedConnectingInTheBackground", null, "已提交启动请求，正在后台连接") : t("ui.mcpManagement.externalMcpStopped", null, "外部 MCP 已停止"));
             reload({ silent: true });
             onChanged?.();
         } catch (error) {
@@ -120,7 +121,7 @@ export default function ExternalMcpPanel({ canWrite, onChanged, refreshKey = 0 }
     const remove = useCallback(name => {
         confirmAction({
             title: t('mcp.deleteExternalConfirm', { name }, `确定要删除外部MCP "${name}" 吗？`),
-            content: '删除后该 MCP 的工具将从对话中移除。',
+            content: t("ui.mcpManagement.deletingThisMcpRemovesItsToolsFrom", null, "删除后该 MCP 的工具将从对话中移除。"),
             okText: t('common.delete', null, '删除'),
             onOk: async () => {
                 try {
@@ -185,7 +186,7 @@ export default function ExternalMcpPanel({ canWrite, onChanged, refreshKey = 0 }
     return (
         <SectionCard
             title={t('mcp.externalConfig', null, '外部 MCP 配置')}
-            description="stdio 传 command/args/env，http 与 sse 传 url/headers；状态每 8 秒自动刷新。"
+            description={t("ui.mcpManagement.useCommandArgsEnvForStdioAnd", null, "stdio 传 command/args/env，http 与 sse 传 url/headers；状态每 8 秒自动刷新。")}
             extra={extra}
         >
             <ErrorBanner error={list.error} onRetry={() => reload()} />
@@ -212,7 +213,7 @@ export default function ExternalMcpPanel({ canWrite, onChanged, refreshKey = 0 }
                                     <Tag size="small" color={meta.color}>{meta.label}</Tag>
                                     <Tag size="small" color="grey">{transport.toUpperCase()}</Tag>
                                     {Number(server?.tool_count) > 0 && (
-                                        <Tag size="small" color="blue">{`${server.tool_count} 个工具`}</Tag>
+                                        <Tag size="small" color="blue">{t("ui.mcpManagement.tools", { v0: (server.tool_count) }, "{{v0}} 个工具")}</Tag>
                                     )}
                                 </div>
                                 <Space spacing={4} wrap>
@@ -295,13 +296,11 @@ export default function ExternalMcpPanel({ canWrite, onChanged, refreshKey = 0 }
                     <div className="mcp-management-form-head">
                         <Text type="tertiary">
                             {editingName
-                                ? '编辑模式下只提交当前名称的配置；external_mcp_enable 由启停按钮维护。'
-                                : '支持一次粘贴多个 MCP：{"name": {...}}；保存后逐个写入 config.yaml。'}
+                                ? t("ui.mcpManagement.editModeSubmitsOnlyTheCurrentNamed", null, "编辑模式下只提交当前名称的配置；external_mcp_enable 由启停按钮维护。")
+                                : t("ui.mcpManagement.pasteMultipleMcpConfigurationsAsNameSaving", null, "支持一次粘贴多个 MCP：{\"name\": {...}}；保存后逐个写入 config.yaml。")}
                         </Text>
                         {!editingName && (
-                            <Button size="small" theme="borderless" onClick={() => setJson(JSON.stringify(EXAMPLE_CONFIG, null, 2))}>
-                                载入示例
-                            </Button>
+                            <Button size="small" theme="borderless" onClick={() => setJson(JSON.stringify(EXAMPLE_CONFIG, null, 2))}>{t("ui.mcpManagement.loadExample", null, "载入示例")}</Button>
                         )}
                         {json && <CopyButton text={json} size="small" />}
                     </div>

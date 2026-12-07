@@ -5,7 +5,7 @@ import { api } from '../../lib/http';
 import { useT } from '../../lib/i18n';
 import { useResource } from '../../components/hooks';
 import { ErrorBanner, SectionCard, confirmAction, toastError, toastSuccess } from '../../components/ui';
-import { CONFIDENCE_META, NODE_COLORS, NODE_TYPE_LABEL, errorProp, errText } from './helpers';
+import { getConfidenceMeta, NODE_COLORS, NODE_TYPE_LABEL, errorProp, errText } from './helpers';
 import { GraphNodeIcon } from '../../components/graph-card';
 import LineageReader from '../graph/LineageReader';
 import { makeLineage } from '../graph/lineage';
@@ -192,7 +192,7 @@ export default function FactGraphPanel({
                     onChange={event => { setSelectedId(''); setLocate(null); setView(event.target.value); }}>
                     <option value="path">{t('projects.graphViewPath', null, '攻击路径')}</option>
                     <option value="full">{t('projects.graphViewFull', null, '完整关系')}</option>
-                    <option value="canvas">自由画布</option>
+                    <option value="canvas">{t("ui.projects.freeCanvas", null, "自由画布")}</option>
                 </select>
                 <GraphSearch nodes={nodes} onSelect={id => {
                     openNode(id);
@@ -228,7 +228,7 @@ export default function FactGraphPanel({
                         )}
                     </div>}
                     <div className={reading ? 'project-lineage-layout' : `project-graph-layout${selected && shownNodes.length <= 6 ? ' is-compact' : ''}`}>
-                        {reading ? <LineageReader key={scope} graph={lineage} overview={view === 'full'} secondaryKind="finding" secondaryLabel="项目发现"
+                        {reading ? <LineageReader key={scope} graph={lineage} overview={view === 'full'} secondaryKind="finding" secondaryLabel={t("ui.projects.projectFindings", null, "项目发现")}
                             kindLabel={typeLabel} selectedId={selectedId} onSelect={openNode} locate={locate} /> : <div className="project-graph-viewport">
                             <FactGraphCanvas
                                 nodes={shownNodes}
@@ -278,13 +278,13 @@ export default function FactGraphPanel({
                                 <div className="project-detail-stack">
                                     <div>
                                         <Text strong>{nodeTitle(selected)}</Text>
-                                        {reading && <Button size="small" theme="borderless" onClick={() => openNode('')}>关闭详情</Button>}
+                                        {reading && <Button size="small" theme="borderless" onClick={() => openNode('')}>{t("attackChainModal.closeDetails", null, "关闭详情")}</Button>}
                                         <code className="project-graph-node-key" dir="auto">{selected.fact_key || selected.id}</code>
                                         <div className="project-graph-side-tags">
                                             <Tag size="small" color="blue" type="light">{typeLabel(selected.type)}</Tag>
-                                            {selected.confidence ? <Tag size="small" color={CONFIDENCE_META[selected.confidence]?.color || 'grey'}>
-                                                {CONFIDENCE_META[selected.confidence]
-                                                    ? t(`projects.graphConfidence.${selected.confidence}`, null, CONFIDENCE_META[selected.confidence].label)
+                                            {selected.confidence ? <Tag size="small" color={getConfidenceMeta(t)[selected.confidence]?.color || 'grey'}>
+                                                {getConfidenceMeta(t)[selected.confidence]
+                                                    ? t(`projects.graphConfidence.${selected.confidence}`, null, getConfidenceMeta(t)[selected.confidence].label)
                                                     : selected.confidence || '—'}
                                             </Tag> : lineage?.byId.get(selected.id)?.status || selected.vulnerability_status || null}
                                         </div>
@@ -356,7 +356,7 @@ export default function FactGraphPanel({
                                     <span className="project-edge-arrow">→</span>
                                     <code>{edge.target_fact_key}</code>
                                     <Tag size="small" color={edge.confidence === 'tentative' ? 'amber' : 'green'}>
-                                        {(CONFIDENCE_META[edge.confidence] || {}).label || edge.confidence || '—'}
+                                        {(getConfidenceMeta(t)[edge.confidence] || {}).label || edge.confidence || '—'}
                                     </Tag>
                                     <Button
                                         size="small"

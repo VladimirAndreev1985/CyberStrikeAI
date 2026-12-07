@@ -1,3 +1,4 @@
+import { localized } from '../../lib/i18n-core.js';
 /**
  * 对话附件管理：列表/分页/搜索、文件夹浏览、上传、建目录、预览、下载、导出与删除。
  */
@@ -20,20 +21,20 @@ import './page.css';
 
 const { Text } = Typography;
 
-const SOURCE_OPTIONS = [
-    { value: 'all', label: '全部' },
-    { value: 'upload', label: '对话附件' },
-    { value: 'reduction', label: '工具输出' },
-    { value: 'workspace', label: '工作目录' },
-    { value: 'conversation_artifact', label: '会话产物' }
-];
+const getSourceOptions = localized(t => ([
+    { value: 'all', label: t("projects.all", null, "全部") },
+    { value: 'upload', label: t("chatFilesPage.sourceUpload", null, "对话附件") },
+    { value: 'reduction', label: t("chatFilesPage.sourceReduction", null, "工具输出") },
+    { value: 'workspace', label: t("chatFilesPage.sourceWorkspace", null, "工作目录") },
+    { value: 'conversation_artifact', label: t("chatFilesPage.treeArtifactsRoot", null, "会话产物") }
+]));
 
-const SOURCE_LABEL = {
-    upload: '对话附件',
-    reduction: '工具输出',
-    workspace: '工作目录',
-    conversation_artifact: '会话产物'
-};
+const getSourceLabel = localized(t => ({
+    upload: t("chatFilesPage.sourceUpload", null, "对话附件"),
+    reduction: t("chatFilesPage.sourceReduction", null, "工具输出"),
+    workspace: t("chatFilesPage.sourceWorkspace", null, "工作目录"),
+    conversation_artifact: t("chatFilesPage.treeArtifactsRoot", null, "会话产物")
+}));
 
 function dirOf(relativePath) {
     const parts = String(relativePath || '').split('/');
@@ -215,7 +216,7 @@ export default function ChatFilesPage() {
             title: t('chatFilesPage.sourceFilter', null, '来源'),
             dataIndex: 'source',
             width: 110,
-            render: value => <Tag size="small">{(SOURCE_LABEL[value] || value || '对话附件')}</Tag>
+            render: value => <Tag size="small">{(getSourceLabel(t)[value] || value || t("chatFilesPage.sourceUpload", null, "对话附件"))}</Tag>
         },
         {
             title: t('chatFilesPage.colConversation', null, '会话'),
@@ -345,7 +346,7 @@ export default function ChatFilesPage() {
                         <Select
                             value={source}
                             onChange={value => { setSource(value || 'all'); setPage(1); }}
-                            optionList={SOURCE_OPTIONS}
+                            optionList={getSourceOptions(t)}
                             style={{ width: 160 }}
                         />
                     </div>

@@ -1,10 +1,11 @@
+import { localized } from '../../lib/i18n-core.js';
 /** 单轮输出：执行过程与事件在前，助手最终正文在末尾独立展示。 */
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Collapse, Spin, Tag, Typography } from '@douyinfe/semi-ui';
 import { MarkdownView, JsonViewer } from '../../components/ui';
 import { api, errorMessage } from '../../lib/http';
 import { formatNumber } from '../../lib/format';
-import { useI18n } from '../../lib/i18n';
+import { useI18n, useT } from '../../lib/i18n';
 import {
     extractProcessDetailArgs,
     extractProcessDetailResult,
@@ -14,19 +15,20 @@ import {
 
 const { Text } = Typography;
 
-const STATUS_TAG = {
-    running: { color: 'blue', label: '执行中' },
-    success: { color: 'green', label: '完成' },
-    failed: { color: 'red', label: '失败' },
-    cancelled: { color: 'grey', label: '已取消' },
-    blocked: { color: 'orange', label: '已拦截' }
-};
+const getStatusTag = localized(t => ({
+    running: { color: 'blue', label: t("c2.tasks.running", null, "执行中") },
+    success: { color: 'green', label: t("batchQueueDetailModal.completeLabel", null, "完成") },
+    failed: { color: 'red', label: t("skills.failure", null, "失败") },
+    cancelled: { color: 'grey', label: t("c2.tasks.cancelled", null, "已取消") },
+    blocked: { color: 'orange', label: t("timeline.blocked", null, "已拦截") }
+}));
 
 function isPanelActive(activeKey) {
     return Array.isArray(activeKey) ? activeKey.includes('1') : activeKey === '1';
 }
 
 function ReasoningBlock({ block, defaultOpen }) {
+    const t = useT();
     const [open, setOpen] = useState(Boolean(defaultOpen));
     const [loadedText, setLoadedText] = useState('');
     const [loading, setLoading] = useState(false);
@@ -50,14 +52,14 @@ function ReasoningBlock({ block, defaultOpen }) {
             const detail = payload?.processDetail;
             setLoadedText(String(detail?.message || ''));
         } catch (error) {
-            if (!controller.signal.aborted) setLoadError(errorMessage(error, '加载思考过程失败'));
+            if (!controller.signal.aborted) setLoadError(errorMessage(error, t("ui.chat.failedToLoadReasoning", null, "加载思考过程失败")));
         } finally {
             if (abortRef.current === controller) {
                 abortRef.current = null;
                 setLoading(false);
             }
         }
-    }, [block.detailId]);
+    }, [block.detailId, t]);
 
     useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -67,24 +69,24 @@ function ReasoningBlock({ block, defaultOpen }) {
         }
     }, [open, needsFetch, loading, loadError, fetchDetail]);
 
-    const displayText = useMemo(() => (open && effectiveText ? truncateText(effectiveText) : ''), [open, effectiveText]);
+    const displayText = useMemo(() => (open && effectiveText ? truncateText(effectiveText) : ''), [open, effectiveText, t]);
 
     if (!effectiveText.trim() && !block.payloadDeferred) return null;
-    const title = block.label === 'reasoning_chain' ? '🔗 推理过程' : '🤔 思考过程';
+    const title = block.label === 'reasoning_chain' ? t("ui.chat.reasoning", null, "🔗 推理过程") : t("ui.chat.thinking", null, "🤔 思考过程");
     return (
         <Collapse
             className="chat-block-collapse"
             activeKey={open ? ['1'] : []}
             onChange={activeKey => setOpen(isPanelActive(activeKey))}
         >
-            <Collapse.Panel itemKey="1" header={<span className="chat-block-title">{title} · {textLength} 字符</span>}>
+            <Collapse.Panel itemKey="1" header={<span className="chat-block-title">{title} · {textLength}{t("ui.chat.characters", null, " 字符")}</span>}>
                 {open && loading && (
-                    <div className="chat-tool-loading"><Spin size="small" /><span>正在加载思考过程…</span></div>
+                    <div className="chat-tool-loading"><Spin size="small" /><span>{t("ui.chat.loadingReasoning", null, "正在加载思考过程…")}</span></div>
                 )}
                 {open && loadError && (
                     <div className="chat-tool-error">
                         <span>{loadError}</span>
-                        <button type="button" className="chat-link-btn" onClick={() => void fetchDetail()}>重试</button>
+                        <button type="button" className="chat-link-btn" onClick={() => void fetchDetail()}>{t("rbac.retry", null, "重试")}</button>
                     </div>
                 )}
                 {open && displayText && <pre className="chat-pre">{displayText}</pre>}
@@ -102,7 +104,7 @@ function ToolBlock({ block, index, total }) {
     const [loadError, setLoadError] = useState('');
     const abortRef = useRef(null);
 
-    const meta = STATUS_TAG[block.status] || STATUS_TAG.running;
+    const meta = getStatusTag(t)[block.status] || getStatusTag(t).running;
     const effectiveArgs = loadedArgs !== undefined ? loadedArgs : block.args;
     const effectiveResult = loadedResult !== undefined ? loadedResult : (block.result || '');
     const needArgs = Boolean(block.argsDeferred && block.callDetailId && loadedArgs === undefined);
@@ -135,14 +137,14 @@ function ToolBlock({ block, index, total }) {
                 }
             }
         } catch (error) {
-            if (!controller.signal.aborted) setLoadError(errorMessage(error, '加载工具详情失败'));
+            if (!controller.signal.aborted) setLoadError(errorMessage(error, t("ui.chat.failedToLoadToolDetails", null, "加载工具详情失败")));
         } finally {
             if (abortRef.current === controller) {
                 abortRef.current = null;
                 setLoading(false);
             }
         }
-    }, [block.callDetailId, block.resultDetailId, needArgs, needResult]);
+    }, [block.callDetailId, block.resultDetailId, needArgs, needResult, t]);
 
     useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -177,23 +179,23 @@ function ToolBlock({ block, index, total }) {
             >
                 <Collapse.Panel itemKey="1" header={header}>
                     {open && loading && (
-                        <div className="chat-tool-loading"><Spin size="small" /><span>正在加载工具详情…</span></div>
+                        <div className="chat-tool-loading"><Spin size="small" /><span>{t("ui.chat.loadingToolDetails", null, "正在加载工具详情…")}</span></div>
                     )}
                     {open && loadError && (
                         <div className="chat-tool-error">
                             <span>{loadError}</span>
-                            <button type="button" className="chat-link-btn" onClick={() => void fetchDeferredDetails()}>重试</button>
+                            <button type="button" className="chat-link-btn" onClick={() => void fetchDeferredDetails()}>{t("rbac.retry", null, "重试")}</button>
                         </div>
                     )}
                     {open && argsText && (
                         <>
-                            <Text type="tertiary" size="small">参数</Text>
+                            <Text type="tertiary" size="small">{t("apiDocs.sectionParams", null, "参数")}</Text>
                             <pre className="chat-pre">{argsText}</pre>
                         </>
                     )}
                     {open && resultText && (
                         <>
-                            <Text type="tertiary" size="small">结果</Text>
+                            <Text type="tertiary" size="small">{t("c2.tasks.result", null, "结果")}</Text>
                             <pre className="chat-pre">{resultText}</pre>
                         </>
                     )}
@@ -204,6 +206,7 @@ function ToolBlock({ block, index, total }) {
 }
 
 function NoteBlock({ block }) {
+    const t = useT();
     const [open, setOpen] = useState(false);
     const tone = block.tone || 'info';
     return (
@@ -212,12 +215,12 @@ function NoteBlock({ block }) {
                 <span className="chat-note-title">{block.title}</span>
                 {block.data && (
                     <button type="button" className="chat-link-btn" onClick={() => setOpen(!open)}>
-                        {open ? '收起 JSON' : '查看 JSON'}
+                        {open ? t("ui.chat.collapseJson", null, "收起 JSON") : t("ui.chat.viewJson", null, "查看 JSON")}
                     </button>
                 )}
             </div>
             {block.message && <div className="chat-note-body">{block.message}</div>}
-            {open && block.data && <JsonViewer value={block.data} collapsed={false} title="事件数据" />}
+            {open && block.data && <JsonViewer value={block.data} collapsed={false} title={t("ui.chat.eventData", null, "事件数据")} />}
         </div>
     );
 }
@@ -249,10 +252,11 @@ function UsageSummaryBlock({ data }) {
 }
 
 function EventLog({ events }) {
+    const t = useT();
     if (!events || !events.length) return null;
     return (
         <Collapse className="chat-block-collapse chat-event-log">
-            <Collapse.Panel itemKey="1" header={<span className="chat-block-title">🧾 原始事件 · {events.length} 条</span>}>
+            <Collapse.Panel itemKey="1" header={<span className="chat-block-title">{t("ui.chat.rawEvents", null, "🧾 原始事件 · ")}{events.length}{t("ui.chat.records", null, " 条")}</span>}>
                 <pre className="chat-pre">
                     {events.map((event, index) => `${index + 1}. ${JSON.stringify(event)}`).join('\n')}
                 </pre>
@@ -310,7 +314,7 @@ const TurnBody = memo(function TurnBody({
             ) : streaming ? (
                 <pre className="chat-pre chat-stream-text">{body}</pre>
             ) : <MarkdownView content={body} />)}
-            {!body.trim() && streaming && <div className="chat-stream-placeholder">正在生成…</div>}
+            {!body.trim() && streaming && <div className="chat-stream-placeholder">{t("workflows.ai.generating", null, "正在生成…")}</div>}
         </div>
     );
 });

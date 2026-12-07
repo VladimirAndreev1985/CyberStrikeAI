@@ -1,3 +1,4 @@
+import { translate } from '../../lib/i18n-core.js';
 /** 深度测评页面共用的状态文案、进度换算与动作可用性判断。 */
 
 export const PAGE_SIZE = 20;
@@ -140,7 +141,7 @@ export function stateText(t, state) {
 }
 
 export function eventText(t, kind) {
-    if (!kind) return '事件';
+    if (!kind) return t("nav.c2Events", null, "事件");
     return t(`deepAssessments.workbench.events.${kind}`, null, EVENT_LABEL[kind] || kind);
 }
 
@@ -222,11 +223,11 @@ export function stepsProgress(task) {
 export function formatElapsed(seconds) {
     const value = Math.floor(Number(seconds));
     if (!Number.isFinite(value) || value < 0) return '—';
-    if (value < 60) return `${value} 秒`;
-    const remainder = `${Math.floor(value / 60) % 60} 分 ${value % 60} 秒`;
+    if (value < 60) return translate("ui.deepAssessments.seconds", { v0: (value) }, "{{v0}} 秒");
+    const remainder = translate("ui.deepAssessments.minSec", { v0: (Math.floor(value / 60) % 60), v1: (value % 60) }, "{{v0}} 分 {{v1}} 秒");
     if (value < 3600) return remainder;
     const hours = Math.floor(value / 3600);
-    return `${hours} 小时 ${remainder}`;
+    return translate("ui.deepAssessments.hours", { v0: (hours), v1: (remainder) }, "{{v0}} 小时 {{v1}}");
 }
 
 export function truncateText(value, max = 80) {

@@ -1,17 +1,20 @@
+import { useT } from '../../lib/i18n';
+import { localized } from '../../lib/i18n-core.js';
 import { useId, useState } from 'react';
 import { Button, Form, Input, Select, Space, Typography } from '@douyinfe/semi-ui';
 import { api } from '../../lib/http';
 import { useDebounced, useResource } from '../../components/hooks';
 import { Drawer, ErrorBanner, toastSuccess } from '../../components/ui';
 
-const types = [
-    ['project', '项目'], ['conversation', '会话'], ['asset', '资产'],
-    ['vulnerability', '漏洞'], ['deep_assessment', '深度测评'], ['batch_task', '批量任务'],
-];
+const getTypes = localized(t => ([
+    ['project', t("chat.projectFolders", null, "项目")], ['conversation', t("nav.c2Sessions", null, "会话")], ['asset', t("settingsAudit.cat.asset", null, "资产")],
+    ['vulnerability', t("deepAssessments.graphKinds.finding", null, "漏洞")], ['deep_assessment', t("nav.deepAssessments", null, "深度测评")], ['batch_task', t("apiDocs.tags.batchTasks", null, "批量任务")],
+]));
 
 export default function ResourceGrant({ users, onCancel, onSaved }) {
+    const t = useT();
     const formId = useId();
-    const [type, setType] = useState(types[0][0]);
+    const [type, setType] = useState(getTypes(t)[0][0]);
     const [query, setQuery] = useState('');
     const [offset, setOffset] = useState(0);
     const [picked, setPicked] = useState([]);
@@ -32,7 +35,7 @@ export default function ResourceGrant({ users, onCancel, onSaved }) {
         const manual = String(values.ids || '').split(/[\s,，;；]+/).filter(Boolean);
         const ids = [...new Set([...picked.map(([id]) => id), ...manual])];
         if (!ids.length || ids.length > 100) {
-            setError(new Error('请选择或输入 1 至 100 个资源 ID'));
+            setError(new Error(t("ui.platformRbac.selectOrEnter1To100Resource", null, "请选择或输入 1 至 100 个资源 ID")));
             return;
         }
         setSaving(true);
@@ -40,7 +43,7 @@ export default function ResourceGrant({ users, onCancel, onSaved }) {
             await api.post('/rbac/resource-assignments', {
                 user_id: values.user_id, resource_type: type, resource_ids: ids
             });
-            toastSuccess('资源授权已保存');
+            toastSuccess(t("ui.platformRbac.resourceAccessGrantSaved", null, "资源授权已保存"));
             onSaved();
         } catch (err) {
             setError(err);
@@ -52,40 +55,40 @@ export default function ResourceGrant({ users, onCancel, onSaved }) {
     return (
         <Drawer
             visible
-            title="新增资源授权"
+            title={t("ui.platformRbac.addResourceAccessGrant", null, "新增资源授权")}
             width={560}
             closable={!saving}
             maskClosable={!saving}
             closeOnEsc={!saving}
             onCancel={onCancel}
             formId={formId}
-            okText="保存授权"
+            okText={t("ui.platformRbac.saveAccessGrant", null, "保存授权")}
             confirmLoading={saving}
             cancelButtonProps={{ disabled: saving }}
         >
             <Form id={formId} onSubmit={submit} initValues={{ resource_type: type }}>
-                <Form.Select field="user_id" label="用户" filter
+                <Form.Select field="user_id" label={t("rbac.users", null, "用户")} filter
                     optionList={users.map(user => ({ value: user.id, label: user.display_name || user.username }))}
-                    rules={[{ required: true, message: '请选择用户' }]} />
-                <Form.Select field="resource_type" label="资源类型"
-                    optionList={types.map(([value, label]) => ({ value, label }))}
+                    rules={[{ required: true, message: t("ui.platformRbac.selectAUser", null, "请选择用户") }]} />
+                <Form.Select field="resource_type" label={t("rbac.resourceType", null, "资源类型")}
+                    optionList={getTypes(t).map(([value, label]) => ({ value, label }))}
                     onChange={value => { setType(value); setPicked([]); setQuery(''); setOffset(0); }} />
-                <Form.Slot label="按名称或 ID 搜索">
-                    <Input aria-label="搜索资源" value={query} onChange={value => { setQuery(value); setOffset(0); }} />
+                <Form.Slot label={t("rbac.searchResourcePlaceholder", null, "按名称或 ID 搜索")}>
+                    <Input aria-label={t("ui.platformRbac.searchResources", null, "搜索资源")} value={query} onChange={value => { setQuery(value); setOffset(0); }} />
                 </Form.Slot>
-                <Form.Slot label="选择资源">
+                <Form.Slot label={t("ui.platformRbac.selectResources", null, "选择资源")}>
                     <Space wrap>
-                        <Button size="small" disabled={offset === 0 || result.loading} onClick={() => setOffset(value => Math.max(0, value - 20))}>上一页</Button>
+                        <Button size="small" disabled={offset === 0 || result.loading} onClick={() => setOffset(value => Math.max(0, value - 20))}>{t("deepAssessments.previous", null, "上一页")}</Button>
                         <Typography.Text type="tertiary">{offset + resources.length} / {data?.total ?? '—'}</Typography.Text>
-                        <Button size="small" disabled={!data?.has_more || result.loading} onClick={() => setOffset(value => value + 20)}>下一页</Button>
+                        <Button size="small" disabled={!data?.has_more || result.loading} onClick={() => setOffset(value => value + 20)}>{t("deepAssessments.next", null, "下一页")}</Button>
                     </Space>
                     <Select multiple style={{ width: '100%', marginTop: 8 }} loading={result.loading}
                         value={picked.map(([id]) => id)}
-                        aria-label="选择资源"
+                        aria-label={t("ui.platformRbac.selectResources", null, "选择资源")}
                         optionList={[...optionMap].map(([value, label]) => ({ value, label }))}
                         onChange={values => setPicked((values || []).map(id => [id, optionMap.get(id) || id]))} />
                 </Form.Slot>
-                <Form.TextArea field="ids" label="手动输入资源 ID" placeholder="多个 ID 用空格或换行分隔" rows={2} />
+                <Form.TextArea field="ids" label={t("ui.platformRbac.enterResourceIdsManually", null, "手动输入资源 ID")} placeholder={t("ui.platformRbac.separateIdsWithSpacesOrNewlines", null, "多个 ID 用空格或换行分隔")} rows={2} />
                 <ErrorBanner error={error || result.error} />
             </Form>
         </Drawer>

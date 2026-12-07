@@ -1,3 +1,4 @@
+import { localized } from '../../lib/i18n-core.js';
 /**
  * WebShell 管理：左侧连接列表，右侧按连接展示终端、文件、命令历史与 AI 会话。
  */
@@ -21,7 +22,7 @@ import './page.css';
 
 const { Text } = Typography;
 
-const encodingLabel = { auto: '自动', 'utf-8': 'UTF-8', gbk: 'GBK', gb18030: 'GB18030' };
+const getEncodingLabel = localized(t => ({ auto: t("chat.reasoningModeAuto", null, "自动"), 'utf-8': 'UTF-8', gbk: 'GBK', gb18030: 'GB18030' }));
 
 function statusColor(state) {
     if (state === 'online') return 'green';
@@ -316,8 +317,8 @@ export default function WebshellPage() {
                                     <Space spacing={6} wrap>
                                         <Tag size="small" color="blue">{String(selected.type || 'php').toUpperCase()}</Tag>
                                         <Tag size="small">{String(selected.method || 'post').toUpperCase()}</Tag>
-                                        <Tag size="small">{encodingLabel[selected.encoding] || '自动'}</Tag>
-                                        <Tag size="small">{selected.os === 'windows' ? 'Windows' : selected.os === 'linux' ? 'Linux' : 'OS 自动'}</Tag>
+                                        <Tag size="small">{getEncodingLabel(t)[selected.encoding] || t("chat.reasoningModeAuto", null, "自动")}</Tag>
+                                        <Tag size="small">{selected.os === 'windows' ? 'Windows' : selected.os === 'linux' ? 'Linux' : t("ui.webshell.automaticOs", null, "OS 自动")}</Tag>
                                         {selected.remark && <Text type="tertiary" size="small">{selected.remark}</Text>}
                                     </Space>
                                 </div>

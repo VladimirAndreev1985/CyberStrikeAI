@@ -1,3 +1,4 @@
+import { localized } from '../../lib/i18n-core.js';
 import { useRef, useState } from 'react';
 import { Button, Form, Space, Tag, Typography } from '@douyinfe/semi-ui';
 import { IconPlus } from '@douyinfe/semi-icons';
@@ -9,12 +10,12 @@ import { useT } from '../../lib/i18n';
 
 const { Text } = Typography;
 const PAGE_SIZE = 20;
-const KINDS = {
+const getKinds = localized(t => ({
     cloud_access_key: 'AK/SK',
-    credential: '账号凭据',
+    credential: t("deepAssessments.surface.kinds.credential", null, "账号凭据"),
     api_token: 'API Key / Token',
-    other: '其他线索'
-};
+    other: t("deepAssessments.surface.kinds.other", null, "其他线索")
+}));
 
 function SurfaceItemEditor({ endpoint, item, onClose, onSaved }) {
     const t = useT();
@@ -24,7 +25,7 @@ function SurfaceItemEditor({ endpoint, item, onClose, onSaved }) {
     const title = item.id
         ? t('deepAssessments.surface.edit', null, '编辑线索')
         : t('deepAssessments.surface.add', null, '新增线索');
-    const options = Object.entries(KINDS).map(([value, label]) => ({
+    const options = Object.entries(getKinds(t)).map(([value, label]) => ({
         value, label: t(`deepAssessments.surface.kinds.${value}`, null, label)
     }));
 
@@ -111,7 +112,7 @@ export default function SurfaceItems({ id, canWrite, reloadToken }) {
     const columns = [
         {
             title: t('deepAssessments.surface.kind', null, '类型'), dataIndex: 'kind', width: 135,
-            render: value => <Tag size="small">{t(`deepAssessments.surface.kinds.${value}`, null, KINDS[value] || value)}</Tag>
+            render: value => <Tag size="small">{t(`deepAssessments.surface.kinds.${value}`, null, getKinds(t)[value] || value)}</Tag>
         },
         { title: t('deepAssessments.surface.summary', null, '脱敏摘要'), dataIndex: 'summary' },
         { title: t('deepAssessments.surface.location', null, '发现位置'), dataIndex: 'location', render: value => value || '—' },

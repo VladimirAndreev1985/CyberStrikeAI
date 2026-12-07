@@ -30,7 +30,7 @@ export default function AgentsManagementPage() {
         try {
             setDetail(await api.get(`/multi-agent/markdown-agents/${encodeURIComponent(record.filename)}`));
         } catch (error) {
-            toastError(error, '读取智能体失败');
+            toastError(error, t("ui.agentsManagement.failedToLoadAgent", null, "读取智能体失败"));
         }
     };
 
@@ -46,43 +46,43 @@ export default function AgentsManagementPage() {
                 kind: values.kind || 'sub',
                 tools: String(values.tools || '').split(',').map(item => item.trim()).filter(Boolean)
             });
-            toastSuccess('智能体已保存');
+            toastSuccess(t("ui.agentsManagement.agentSaved", null, "智能体已保存"));
             setEditor(null);
             agents.reload();
         } catch (error) {
-            toastError(error, '保存智能体失败');
+            toastError(error, t("ui.agentsManagement.failedToSaveAgent", null, "保存智能体失败"));
         } finally {
             setSaving(false);
         }
     };
 
     const remove = row => confirmAction({
-        title: `删除智能体「${row.name || row.filename}」？`,
+        title: t("ui.agentsManagement.deleteAgent", { v0: (row.name || row.filename) }, "删除智能体「{{v0}}」？"),
         onOk: async () => {
             await api.del(`/multi-agent/markdown-agents/${encodeURIComponent(row.filename)}`);
-            toastSuccess('已删除');
+            toastSuccess(t("agentsPage.deleteOk", null, "已删除"));
             agents.reload();
         }
     });
 
     const columns = [
         {
-            title: '智能体', dataIndex: 'name', render: (value, record) => (
+            title: t("nav.agents", null, "智能体"), dataIndex: 'name', render: (value, record) => (
                 <Space vertical spacing={0} align="start">
                     <Space>
                         <Text strong>{value || record.id}</Text>
-                        {record.is_orchestrator && <Tag size="small" color="purple">编排器</Tag>}
+                        {record.is_orchestrator && <Tag size="small" color="purple">{t("ui.agentsManagement.orchestrator", null, "编排器")}</Tag>}
                     </Space>
                     <Text type="tertiary">{record.filename}</Text>
                 </Space>
             )
         },
-        { title: '类型', dataIndex: 'kind', width: 110, render: value => <Tag size="small">{value || 'sub'}</Tag> },
-        { title: '描述', dataIndex: 'description', render: value => <Text type="tertiary" ellipsis={{ showTooltip: true }} style={{ maxWidth: 460 }}>{value || '—'}</Text> },
+        { title: t("apiDocs.type", null, "类型"), dataIndex: 'kind', width: 110, render: value => <Tag size="small">{value || 'sub'}</Tag> },
+        { title: t("mcp.description", null, "描述"), dataIndex: 'description', render: value => <Text type="tertiary" ellipsis={{ showTooltip: true }} style={{ maxWidth: 460 }}>{value || '—'}</Text> },
         {
-            title: '操作', width: 180, render: (_, record) => (
+            title: t("common.actions", null, "操作"), width: 180, render: (_, record) => (
                 <Space>
-                    <Button size="small" theme="borderless" onClick={() => openDetail(record)}>详情</Button>
+                    <Button size="small" theme="borderless" onClick={() => openDetail(record)}>{t("hitl.viewDetail", null, "详情")}</Button>
                     {canWrite && <Button size="small" theme="borderless" icon={<IconEdit />} onClick={() => setEditor({ record, form: {} })} />}
                     {canDelete && <Button size="small" theme="borderless" type="danger" icon={<IconDelete />} onClick={() => remove(record)} />}
                 </Space>
@@ -94,16 +94,16 @@ export default function AgentsManagementPage() {
         <div>
             <PageHeader
                 title={t('agents.title', null, '智能体管理')}
-                description={agents.data?.dir ? `目录：${agents.data.dir}` : '以 Markdown 文件定义的子智能体与编排器。'}
+                description={agents.data?.dir ? t("ui.agentsManagement.directory", { v0: (agents.data.dir) }, "目录：{{v0}}") : t("ui.agentsManagement.subagentsAndOrchestratorsDefinedInMarkdownFiles", null, "以 Markdown 文件定义的子智能体与编排器。")}
                 extra={(
                     <Space>
-                        <Button icon={<IconRefresh />} onClick={() => agents.reload()} loading={agents.loading}>刷新</Button>
-                        {canWrite && <Button theme="solid" type="primary" icon={<IconPlus />} onClick={() => setEditor({ record: null, form: {} })}>新建智能体</Button>}
+                        <Button icon={<IconRefresh />} onClick={() => agents.reload()} loading={agents.loading}>{t("common.refresh", null, "刷新")}</Button>
+                        {canWrite && <Button theme="solid" type="primary" icon={<IconPlus />} onClick={() => setEditor({ record: null, form: {} })}>{t("ui.agentsManagement.newAgent", null, "新建智能体")}</Button>}
                     </Space>
                 )}
             />
             {agents.data?.error && <ErrorBanner error={agents.data.error} />}
-            <SectionCard title={`智能体（${rows.length}）`}>
+            <SectionCard title={t("ui.agentsManagement.agents", { v0: (rows.length) }, "智能体（{{v0}}）")}>
                 <ErrorBanner error={agents.error} onRetry={() => agents.reload()} />
                 <DataTable
                     columns={columns}
@@ -111,12 +111,12 @@ export default function AgentsManagementPage() {
                     rowKey="filename"
                     loading={agents.loading}
                     pagination={{ pageSize: 20 }}
-                    toolbar={<Input prefix={<IconSearch />} value={search} onChange={setSearch} placeholder="搜索名称或文件名" style={{ width: 280 }} />}
+                    toolbar={<Input prefix={<IconSearch />} value={search} onChange={setSearch} placeholder={t("ui.agentsManagement.searchByNameOrFilename", null, "搜索名称或文件名")} style={{ width: 280 }} />}
                 />
             </SectionCard>
 
             <Drawer
-                title={editor?.record ? '编辑智能体' : '新建智能体'}
+                title={editor?.record ? t("ui.agentsManagement.editAgent", null, "编辑智能体") : t("ui.agentsManagement.newAgent", null, "新建智能体")}
                 visible={Boolean(editor)}
                 key={editor?.record?.filename || 'new-agent'}
                 onCancel={() => setEditor(null)}
@@ -133,32 +133,32 @@ export default function AgentsManagementPage() {
                         kind: editor.record.kind || 'sub'
                     } : { kind: 'sub' }}
                 >
-                    <Form.Input field="filename" label="文件名（留空自动生成）" placeholder="例如 recon.md" />
-                    <Form.Input field="name" label="名称" rules={[{ required: true, message: '请输入名称' }]} />
-                    <Form.Input field="description" label="描述" />
-                    <Form.Select field="kind" label="类型" optionList={[
-                        { value: 'sub', label: '子智能体' },
-                        { value: 'orchestrator', label: '编排器' },
-                        { value: 'plan_execute', label: '计划执行' }
+                    <Form.Input field="filename" label={t("ui.agentsManagement.filenameLeaveEmptyToGenerateAutomatically", null, "文件名（留空自动生成）")} placeholder={t("ui.agentsManagement.forExampleReconMd", null, "例如 recon.md")} />
+                    <Form.Input field="name" label={t("c2.files.colName", null, "名称")} rules={[{ required: true, message: t("ui.agentsManagement.enterAName", null, "请输入名称") }]} />
+                    <Form.Input field="description" label={t("mcp.description", null, "描述")} />
+                    <Form.Select field="kind" label={t("apiDocs.type", null, "类型")} optionList={[
+                        { value: 'sub', label: t("ui.agentsManagement.subagent", null, "子智能体") },
+                        { value: 'orchestrator', label: t("ui.agentsManagement.orchestrator", null, "编排器") },
+                        { value: 'plan_execute', label: t("ui.agentsManagement.planAndExecute", null, "计划执行") }
                     ]} />
-                    <Form.Input field="tools" label="工具（逗号分隔）" placeholder="toolName, mcp::tool" />
-                    <Form.TextArea field="instruction" label="指令（Markdown）" autosize={{ minRows: 8, maxRows: 20 }} />
+                    <Form.Input field="tools" label={t("ui.agentsManagement.toolsCommaSeparated", null, "工具（逗号分隔）")} placeholder="toolName, mcp::tool" />
+                    <Form.TextArea field="instruction" label={t("ui.agentsManagement.instructionsMarkdown", null, "指令（Markdown）")} autosize={{ minRows: 8, maxRows: 20 }} />
                 </Form>
             </Drawer>
 
-            <Drawer title={detail?.name || '智能体详情'} visible={Boolean(detail)} onCancel={() => setDetail(null)} width={720}>
+            <Drawer title={detail?.name || t("ui.agentsManagement.agentDetails", null, "智能体详情")} visible={Boolean(detail)} onCancel={() => setDetail(null)} width={720}>
                 {detail && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                         <KeyValueList items={[
-                            { label: '文件名', value: detail.filename },
+                            { label: t("chatFilesPage.colName", null, "文件名"), value: detail.filename },
                             { label: 'ID', value: detail.id },
-                            { label: '类型', value: detail.kind },
-                            { label: '绑定角色', value: detail.bind_role || '—' },
-                            { label: '最大迭代', value: detail.max_iterations ?? '—' },
-                            { label: '工具', value: Array.isArray(detail.tools) && detail.tools.length ? detail.tools.join('、') : '—' }
+                            { label: t("apiDocs.type", null, "类型"), value: detail.kind },
+                            { label: t("ui.agentsManagement.assignedRole", null, "绑定角色"), value: detail.bind_role || '—' },
+                            { label: t("ui.agentsManagement.maximumIterations", null, "最大迭代"), value: detail.max_iterations ?? '—' },
+                            { label: t("hitl.colTool", null, "工具"), value: Array.isArray(detail.tools) && detail.tools.length ? detail.tools.join('、') : '—' }
                         ]} />
                         <MarkdownView content={detail.instruction || detail.raw || ''} />
-                        <JsonViewer value={detail.raw || detail} title="原始 Markdown" collapsed />
+                        <JsonViewer value={detail.raw || detail} title={t("ui.agentsManagement.rawMarkdown", null, "原始 Markdown")} collapsed />
                     </div>
                 )}
             </Drawer>

@@ -1,20 +1,21 @@
+import { localized } from '../../../lib/i18n-core.js';
 /** 信息收集 provider 配置：默认字段、字段模板与查询示例（与后端 fofa.go 对齐）。 */
-export const INFO_PROVIDERS = {
+export const getInfoProviders = localized(t => ({
     fofa: {
         label: 'FOFA',
         maxSize: 10000,
         defaultFields: 'host,ip,port,domain,title,protocol,country,region,city,server',
         placeholder: 'app="Apache" && country="CN"',
         fieldPresets: [
-            ['最小字段', 'host,ip,port,domain'],
-            ['Web 常用', 'host,title,ip,port,domain,protocol,server,icp,country,region,city'],
-            ['情报增强', 'host,ip,port,domain,title,protocol,country,region,city,server,asn,org,icp,header,banner']
+            [t("infoCollectPage.minFields", null, "最小字段"), 'host,ip,port,domain'],
+            [t("infoCollectPage.webCommon", null, "Web 常用"), 'host,title,ip,port,domain,protocol,server,icp,country,region,city'],
+            [t("infoCollectPage.intelEnhanced", null, "情报增强"), 'host,ip,port,domain,title,protocol,country,region,city,server,asn,org,icp,header,banner']
         ],
         queryPresets: [
-            ['Apache + 中国', 'app="Apache" && country="CN"'],
-            ['登录页 + 中国', 'title="登录" && country="CN"'],
-            ['指定域名', 'domain="example.com"'],
-            ['指定 IP', 'ip="1.1.1.1"']
+            [t("infoCollectPage.presetApache", null, "Apache + 中国"), 'app="Apache" && country="CN"'],
+            [t("infoCollectPage.presetLogin", null, "登录页 + 中国"), 'title="登录" && country="CN"'],
+            [t("infoCollectPage.presetDomain", null, "指定域名"), 'domain="example.com"'],
+            [t("infoCollectPage.presetIp", null, "指定 IP"), 'ip="1.1.1.1"']
         ],
         supportsFull: true
     },
@@ -24,15 +25,15 @@ export const INFO_PROVIDERS = {
         defaultFields: 'ip,port,domain,hostname,title,service,app,country,city',
         placeholder: 'app="Apache" && country="CN"',
         fieldPresets: [
-            ['最小字段', 'ip,port,domain,hostname'],
-            ['Web 常用', 'ip,port,domain,hostname,title,service,app,country,city'],
-            ['情报增强', 'ip,port,domain,hostname,title,service,app,country,city,org,isp,ssl']
+            [t("infoCollectPage.minFields", null, "最小字段"), 'ip,port,domain,hostname'],
+            [t("infoCollectPage.webCommon", null, "Web 常用"), 'ip,port,domain,hostname,title,service,app,country,city'],
+            [t("infoCollectPage.intelEnhanced", null, "情报增强"), 'ip,port,domain,hostname,title,service,app,country,city,org,isp,ssl']
         ],
         queryPresets: [
-            ['Apache + 中国', 'app="Apache" && country="CN"'],
-            ['SSH 服务', 'service="ssh"'],
-            ['指定域名', 'domain="example.com"'],
-            ['指定 IP', 'ip="1.1.1.1"']
+            [t("infoCollectPage.presetApache", null, "Apache + 中国"), 'app="Apache" && country="CN"'],
+            [t("ui.infoCollect.sshServices", null, "SSH 服务"), 'service="ssh"'],
+            [t("infoCollectPage.presetDomain", null, "指定域名"), 'domain="example.com"'],
+            [t("infoCollectPage.presetIp", null, "指定 IP"), 'ip="1.1.1.1"']
         ],
         supportsFull: false
     },
@@ -42,15 +43,15 @@ export const INFO_PROVIDERS = {
         defaultFields: 'ip,port,domain,service.name,service.http.title,location.country_cn,location.province_cn,location.city_cn',
         placeholder: 'service.name:"http" AND country_cn:"中国"',
         fieldPresets: [
-            ['最小字段', 'ip,port,domain'],
-            ['Web 常用', 'ip,port,domain,service.name,service.http.title,location.country_cn,location.city_cn'],
-            ['情报增强', 'ip,port,domain,service.name,service.http.title,service.http.server,location.country_cn,location.province_cn,location.city_cn,asn']
+            [t("infoCollectPage.minFields", null, "最小字段"), 'ip,port,domain'],
+            [t("infoCollectPage.webCommon", null, "Web 常用"), 'ip,port,domain,service.name,service.http.title,location.country_cn,location.city_cn'],
+            [t("infoCollectPage.intelEnhanced", null, "情报增强"), 'ip,port,domain,service.name,service.http.title,service.http.server,location.country_cn,location.province_cn,location.city_cn,asn']
         ],
         queryPresets: [
-            ['HTTP + 中国', 'service.name:"http" AND country_cn:"中国"'],
-            ['443 端口', 'port:443'],
-            ['指定域名', 'domain:"example.com"'],
-            ['指定 IP', 'ip:"1.1.1.1"']
+            [t("ui.infoCollect.httpChina", null, "HTTP + 中国"), 'service.name:"http" AND country_cn:"中国"'],
+            [t("ui.infoCollect.port443", null, "443 端口"), 'port:443'],
+            [t("infoCollectPage.presetDomain", null, "指定域名"), 'domain:"example.com"'],
+            [t("infoCollectPage.presetIp", null, "指定 IP"), 'ip:"1.1.1.1"']
         ],
         supportsFull: true
     },
@@ -60,25 +61,25 @@ export const INFO_PROVIDERS = {
         defaultFields: 'ip_str,port,hostnames,domains,org,isp,location.country_name,location.city,product,transport',
         placeholder: 'product:nginx country:CN',
         fieldPresets: [
-            ['最小字段', 'ip_str,port,hostnames,domains'],
-            ['Web 常用', 'ip_str,port,hostnames,domains,product,org,location.country_name,location.city'],
-            ['情报增强', 'ip_str,port,hostnames,domains,org,isp,asn,location.country_name,location.city,product,transport,ssl.cert.subject.cn']
+            [t("infoCollectPage.minFields", null, "最小字段"), 'ip_str,port,hostnames,domains'],
+            [t("infoCollectPage.webCommon", null, "Web 常用"), 'ip_str,port,hostnames,domains,product,org,location.country_name,location.city'],
+            [t("infoCollectPage.intelEnhanced", null, "情报增强"), 'ip_str,port,hostnames,domains,org,isp,asn,location.country_name,location.city,product,transport,ssl.cert.subject.cn']
         ],
         queryPresets: [
-            ['Nginx + 中国', 'product:nginx country:CN'],
-            ['SSH 服务', 'port:22'],
-            ['证书域名', 'ssl.cert.subject.cn:example.com'],
+            [t("ui.infoCollect.nginxChina", null, "Nginx + 中国"), 'product:nginx country:CN'],
+            [t("ui.infoCollect.sshServices", null, "SSH 服务"), 'port:22'],
+            [t("ui.infoCollect.certificateDomain", null, "证书域名"), 'ssl.cert.subject.cn:example.com'],
             ['Amazon 443', 'org:"Amazon" port:443']
         ],
         supportsFull: false
     }
-};
+}));
 
-export const PROVIDER_OPTIONS = Object.entries(INFO_PROVIDERS)
-    .map(([value, config]) => ({ value, label: config.label }));
+export const getProviderOptions = localized(t => (Object.entries(getInfoProviders(t))
+    .map(([value, config]) => ({ value, label: config.label }))));
 
 export function providerConfig(provider) {
-    return INFO_PROVIDERS[provider] || INFO_PROVIDERS.fofa;
+    return getInfoProviders()[provider] || getInfoProviders().fofa;
 }
 
 export function splitFields(raw) {

@@ -1,3 +1,4 @@
+import { roleDisplayName, roleDisplayDescription } from '../../lib/built-in-roles';
 import { useId, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Banner, Button, Popover, Select, Tag, TextArea, Tooltip, Typography } from '@douyinfe/semi-ui';
@@ -106,16 +107,16 @@ export default function Composer({
         const fallback = list.find(item => item.name === '默认');
         const toOption = item => ({
             value: item.name === '默认' ? '' : item.name,
-            name: item.name === '默认' ? t('chat.defaultRole', null, '默认') : item.name,
+            name: roleDisplayName(item.name, t),
             icon: item.icon || '',
-            description: item.description || '',
+            description: roleDisplayDescription(item, t),
             label: (
                 <span className="chat-role-option">
                     <span className="chat-role-option-title">
                         {item.icon ? <span className="chat-role-icon" aria-hidden="true">{item.icon}</span> : null}
-                        <span>{item.name === '默认' ? t('chat.defaultRole', null, '默认') : item.name}</span>
+                        <span>{roleDisplayName(item.name, t)}</span>
                     </span>
-                    {item.description ? <span className="chat-role-option-description">{item.description}</span> : null}
+                    {item.description ? <span className="chat-role-option-description">{roleDisplayDescription(item, t)}</span> : null}
                 </span>
             )
         });
@@ -252,7 +253,7 @@ export default function Composer({
                                     <IconPaperclip size="small" />
                                     <span className="chat-file-name" title={file.fileName}>{file.fileName}</span>
                                     <span className="chat-file-state">
-                                        {file.uploading ? '上传中…' : (file.error ? '上传失败' : '已上传')}
+                                        {file.uploading ? t("chat.attachmentUploading", null, "上传中…") : (file.error ? t("ui.chat.uploadFailed", null, "上传失败") : t("ui.chat.uploaded", null, "已上传"))}
                                     </span>
                                 </Tag>
                             ))}
@@ -262,15 +263,15 @@ export default function Composer({
                         <div className={`chat-image-vision-tip${model.vision?.ready ? ' is-ready' : ''}`}>
                             <span>
                                 {model.vision?.ready
-                                    ? `已启用独立视觉模型（${model.vision.model}），若当前模型不支持图片输入将自动通过 analyze_image 识图。`
-                                    : '若当前对话模型不支持识别图片，可开启独立「视觉分析模型」代为识图（或为支持识图的通道启用原生图片输入）。'}
+                                    ? t("ui.chat.separateVisionModelEnabledIfTheCurrent", { v0: (model.vision.model) }, "已启用独立视觉模型（{{v0}}），若当前模型不支持图片输入将自动通过 analyze_image 识图。")
+                                    : t("ui.chat.ifTheChatModelCannotRecognizeImages", null, "若当前对话模型不支持识别图片，可开启独立「视觉分析模型」代为识图（或为支持识图的通道启用原生图片输入）。")}
                             </span>
                             <button
                                 type="button"
                                 className="chat-vision-entry-link"
                                 onClick={() => navigate('/settings?section=models&focus=vision')}
                             >
-                                {model.vision?.ready ? '切换视觉模型' : '去开启视觉模型'}
+                                {model.vision?.ready ? t("ui.chat.switchVisionModel", null, "切换视觉模型") : t("ui.chat.enableAVisionModel", null, "去开启视觉模型")}
                             </button>
                         </div>
                     )}

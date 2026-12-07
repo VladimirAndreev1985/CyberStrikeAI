@@ -117,15 +117,15 @@ export function stateColor(state) {
 
 export function stateLabel(t, state) {
     const map = {
-        healthy: ['pluginHub.stateHealthy', '运行中'],
-        starting: ['pluginHub.stateStarting', '启动中'],
-        installing: ['pluginHub.stateInstalling', '安装中'],
-        stopping: ['pluginHub.stateStopping', '停止中'],
-        stopped: ['pluginHub.stateStopped', '已停止'],
-        degraded: ['pluginHub.stateDegraded', '状态异常'],
-        failed: ['pluginHub.stateFailed', '失败'],
-        cleanup_pending: ['pluginHub.stateCleanupPending', '待清理'],
-        removed: ['pluginHub.stateRemoved', '已卸载']
+        healthy: ['pluginHub.stateHealthy', t("c2.listeners.running", null, "运行中")],
+        starting: ['pluginHub.stateStarting', t("pluginHub.stateStarting", null, "启动中")],
+        installing: ['pluginHub.stateInstalling', t("pluginHub.stateInstalling", null, "安装中")],
+        stopping: ['pluginHub.stateStopping', t("pluginHub.stateStopping", null, "停止中")],
+        stopped: ['pluginHub.stateStopped', t("c2.listeners.stopped", null, "已停止")],
+        degraded: ['pluginHub.stateDegraded', t("pluginHub.stateDegraded", null, "状态异常")],
+        failed: ['pluginHub.stateFailed', t("skills.failure", null, "失败")],
+        cleanup_pending: ['pluginHub.stateCleanupPending', t("pluginHub.stateCleanupPending", null, "待清理")],
+        removed: ['pluginHub.stateRemoved', t("pluginHub.stateRemoved", null, "已卸载")]
     };
     const item = map[String(state || '').toLowerCase()];
     return item ? t(item[0], null, item[1]) : (state || '—');
@@ -133,10 +133,10 @@ export function stateLabel(t, state) {
 
 export function driverLabel(t, driver) {
     const map = {
-        auto: ['pluginHub.driverAuto', '自动择优（Release → Git → 容器）'],
-        release: ['pluginHub.driverRelease', 'Release 预编译包'],
-        git: ['pluginHub.driverGit', 'Git 源码构建'],
-        container: ['pluginHub.driverContainer', 'Docker / Compose 容器'],
+        auto: ['pluginHub.driverAuto', t("pluginHub.driverAuto", null, "自动择优（Release → Git → 容器）")],
+        release: ['pluginHub.driverRelease', t("pluginHub.driverRelease", null, "Release 预编译包")],
+        git: ['pluginHub.driverGit', t("pluginHub.driverGit", null, "Git 源码构建")],
+        container: ['pluginHub.driverContainer', t("pluginHub.driverContainer", null, "Docker / Compose 容器")],
         compose: ['pluginHub.driverCompose', 'Docker Compose']
     };
     const item = map[String(driver || '').toLowerCase()];
