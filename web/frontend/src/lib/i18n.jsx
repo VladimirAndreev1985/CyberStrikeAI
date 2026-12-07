@@ -38,7 +38,7 @@ function loadResource(lang) {
     return cache.get(lang);
 }
 
-const I18nContext = createContext({ lang: DEFAULT_LANG, t: key => key, ready: false, setLanguage: () => {} });
+const I18nContext = createContext({ lang: DEFAULT_LANG, t: key => key, sourceCatalog: undefined, ready: false, setLanguage: () => {} });
 
 export function I18nProvider({ children }) {
     const [lang, setLang] = useState(detectLanguage);
@@ -69,7 +69,8 @@ export function I18nProvider({ children }) {
         window.dispatchEvent(new CustomEvent('csai:languagechange', { detail: { lang: next } }));
     }, [lang]);
 
-    const value = useMemo(() => ({ lang, t, ready, setLanguage }), [lang, t, ready, setLanguage]);
+    const sourceCatalog = resources.fallback;
+    const value = useMemo(() => ({ lang, t, sourceCatalog, ready, setLanguage }), [lang, t, sourceCatalog, ready, setLanguage]);
     return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 

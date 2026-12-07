@@ -3,14 +3,16 @@ import { Button, Form, Input, Select, Space, Switch, Tag, Typography } from '@do
 import { IconDelete, IconEdit, IconPlus, IconRefresh, IconSearch } from '@douyinfe/semi-icons';
 import { api } from '../../lib/http';
 import { useAuth } from '../../lib/auth';
-import { useT } from '../../lib/i18n';
+import { useI18n } from '../../lib/i18n';
+import { roleDisplayName } from '../../lib/built-in-roles';
+import { agentDisplayText } from './agent-labels';
 import { useResource } from '../../components/hooks';
 import { DataTable, ErrorBanner, JsonViewer, KeyValueList, MarkdownView, PageHeader, SectionCard, confirmAction, toastError, toastSuccess, Drawer } from '../../components/ui';
 
 const { Text } = Typography;
 
 export default function AgentsManagementPage() {
-    const t = useT();
+    const { t, sourceCatalog } = useI18n();
     const { hasPermission } = useAuth();
     const canWrite = hasPermission('agents:write');
     const canDelete = hasPermission('agents:delete');
@@ -20,10 +22,18 @@ export default function AgentsManagementPage() {
     const [saving, setSaving] = useState(false);
 
     const agents = useResource(() => api.get('/multi-agent/markdown-agents'), []);
+    const display = (agent, field) => agentDisplayText(agent, field, sourceCatalog, t);
+    const kinds = [
+        { value: 'sub', label: t("ui.agentsManagement.subagent", null, "子智能体") },
+        { value: 'orchestrator', label: t("ui.agentsManagement.orchestrator", null, "编排器") },
+        { value: 'plan_execute', label: t("ui.agentsManagement.planAndExecute", null, "计划执行") }
+    ];
+    const kindLabel = value => kinds.find(kind => kind.value === (value || 'sub'))?.label ?? value;
     const rows = (Array.isArray(agents.data?.agents) ? agents.data.agents : []).filter(item => {
         if (!search) return true;
         const needle = search.toLowerCase();
-        return [item.name, item.id, item.filename, item.description].some(value => String(value || '').toLowerCase().includes(needle));
+        return [item.name, item.id, item.filename, item.description, display(item, 'name'), display(item, 'description')]
+            .some(value => String(value || '').toLowerCase().includes(needle));
     });
 
     const openDetail = async record => {
@@ -57,7 +67,7 @@ export default function AgentsManagementPage() {
     };
 
     const remove = row => confirmAction({
-        title: t("ui.agentsManagement.deleteAgent", { v0: (row.name || row.filename) }, "删除智能体「{{v0}}」？"),
+        title: t("ui.agentsManagement.deleteAgent", { v0: display(row, 'name') || row.filename }, "删除智能体「{{v0}}」？"),
         onOk: async () => {
             await api.del(`/multi-agent/markdown-agents/${encodeURIComponent(row.filename)}`);
             toastSuccess(t("agentsPage.deleteOk", null, "已删除"));
@@ -67,24 +77,24 @@ export default function AgentsManagementPage() {
 
     const columns = [
         {
-            title: t("nav.agents", null, "智能体"), dataIndex: 'name', render: (value, record) => (
+            title: t("nav.agents", null, "智能体"), dataIndex: 'name', render: (_, record) => (
                 <Space vertical spacing={0} align="start">
                     <Space>
-                        <Text strong>{value || record.id}</Text>
+                        <Text strong>{display(record, 'name') || record.id}</Text>
                         {record.is_orchestrator && <Tag size="small" color="purple">{t("ui.agentsManagement.orchestrator", null, "编排器")}</Tag>}
                     </Space>
                     <Text type="tertiary">{record.filename}</Text>
                 </Space>
             )
         },
-        { title: t("apiDocs.type", null, "类型"), dataIndex: 'kind', width: 110, render: value => <Tag size="small">{value || 'sub'}</Tag> },
-        { title: t("mcp.description", null, "描述"), dataIndex: 'description', render: value => <Text type="tertiary" ellipsis={{ showTooltip: true }} style={{ maxWidth: 460 }}>{value || '—'}</Text> },
+        { title: t("apiDocs.type", null, "类型"), dataIndex: 'kind', width: 110, render: value => <Tag size="small">{kindLabel(value)}</Tag> },
+        { title: t("mcp.description", null, "描述"), dataIndex: 'description', render: (_, record) => <Text type="tertiary" ellipsis={{ showTooltip: true }} style={{ maxWidth: 460 }}>{display(record, 'description') || '—'}</Text> },
         {
             title: t("common.actions", null, "操作"), width: 180, render: (_, record) => (
                 <Space>
                     <Button size="small" theme="borderless" onClick={() => openDetail(record)}>{t("hitl.viewDetail", null, "详情")}</Button>
-                    {canWrite && <Button size="small" theme="borderless" icon={<IconEdit />} onClick={() => setEditor({ record, form: {} })} />}
-                    {canDelete && <Button size="small" theme="borderless" type="danger" icon={<IconDelete />} onClick={() => remove(record)} />}
+                    {canWrite && <Button size="small" theme="borderless" aria-label={t('common.edit')} icon={<IconEdit />} onClick={() => setEditor({ record, form: {} })} />}
+                    {canDelete && <Button size="small" theme="borderless" type="danger" aria-label={t('common.delete')} icon={<IconDelete />} onClick={() => remove(record)} />}
                 </Space>
             )
         }
@@ -136,24 +146,21 @@ export default function AgentsManagementPage() {
                     <Form.Input field="filename" label={t("ui.agentsManagement.filenameLeaveEmptyToGenerateAutomatically", null, "文件名（留空自动生成）")} placeholder={t("ui.agentsManagement.forExampleReconMd", null, "例如 recon.md")} />
                     <Form.Input field="name" label={t("c2.files.colName", null, "名称")} rules={[{ required: true, message: t("ui.agentsManagement.enterAName", null, "请输入名称") }]} />
                     <Form.Input field="description" label={t("mcp.description", null, "描述")} />
-                    <Form.Select field="kind" label={t("apiDocs.type", null, "类型")} optionList={[
-                        { value: 'sub', label: t("ui.agentsManagement.subagent", null, "子智能体") },
-                        { value: 'orchestrator', label: t("ui.agentsManagement.orchestrator", null, "编排器") },
-                        { value: 'plan_execute', label: t("ui.agentsManagement.planAndExecute", null, "计划执行") }
-                    ]} />
+                    <Form.Select field="kind" label={t("apiDocs.type", null, "类型")} optionList={kinds} />
                     <Form.Input field="tools" label={t("ui.agentsManagement.toolsCommaSeparated", null, "工具（逗号分隔）")} placeholder="toolName, mcp::tool" />
                     <Form.TextArea field="instruction" label={t("ui.agentsManagement.instructionsMarkdown", null, "指令（Markdown）")} autosize={{ minRows: 8, maxRows: 20 }} />
                 </Form>
             </Drawer>
 
-            <Drawer title={detail?.name || t("ui.agentsManagement.agentDetails", null, "智能体详情")} visible={Boolean(detail)} onCancel={() => setDetail(null)} width={720}>
+            <Drawer title={display(detail, 'name') || t("ui.agentsManagement.agentDetails", null, "智能体详情")} visible={Boolean(detail)} onCancel={() => setDetail(null)} width={720}>
                 {detail && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                         <KeyValueList items={[
+                            { label: t("mcp.description", null, "描述"), value: display(detail, 'description') || '—' },
                             { label: t("chatFilesPage.colName", null, "文件名"), value: detail.filename },
                             { label: 'ID', value: detail.id },
-                            { label: t("apiDocs.type", null, "类型"), value: detail.kind },
-                            { label: t("ui.agentsManagement.assignedRole", null, "绑定角色"), value: detail.bind_role || '—' },
+                            { label: t("apiDocs.type", null, "类型"), value: kindLabel(detail.kind) },
+                            { label: t("ui.agentsManagement.assignedRole", null, "绑定角色"), value: roleDisplayName(detail.bind_role, t) || '—' },
                             { label: t("ui.agentsManagement.maximumIterations", null, "最大迭代"), value: detail.max_iterations ?? '—' },
                             { label: t("hitl.colTool", null, "工具"), value: Array.isArray(detail.tools) && detail.tools.length ? detail.tools.join('、') : '—' }
                         ]} />

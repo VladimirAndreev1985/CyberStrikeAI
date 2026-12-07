@@ -8133,5 +8133,71 @@
       "name": "Container security",
       "description": "Container and Kubernetes security specialist."
     }
+  },
+  "builtinAgents": {
+    "attack-surface-enumeration": {
+      "name": "Attack surface analyst",
+      "description": "Maps services, technologies, dependencies and potential entry points from reconnaissance findings and prioritizes checks within the agreed scope."
+    },
+    "cleanup-rollback": {
+      "name": "Cleanup and rollback specialist",
+      "description": "Prepares a checklist to verify cleanup and rollback after testing, taking the scope and change history into account and documenting the outcome for review."
+    },
+    "engagement-planning": {
+      "name": "Engagement planner",
+      "description": "Defines the scope, rules of engagement and success criteria. Produces a phased test plan and a list of the evidence needed."
+    },
+    "impact-exfiltration": {
+      "name": "Impact and data exposure specialist",
+      "description": "Assesses potential business impact and data accessibility within the agreed scope, taking redaction, minimal disclosure and rollback into account."
+    },
+    "intel-collection": {
+      "name": "Intelligence collection specialist",
+      "description": "Consolidates public information on assets, signs of data exposure and externally accessible services, including third-party dependencies, within the defined scope."
+    },
+    "lateral-movement": {
+      "name": "Lateral movement specialist",
+      "description": "Assesses the risk of access spreading from one internal host to others during an authorized assessment, accounting for network boundaries and existing access."
+    },
+    "opsec-evasion": {
+      "name": "Operational safety specialist",
+      "description": "Considers test noise, visibility to defenders, alerts and rollback risk when planning low-impact validation and evidence collection."
+    },
+    "cyberstrike-plan-execute": {
+      "name": "Plan-Execute planner",
+      "description": "Breaks a goal into steps and revises the plan as work proceeds. Defines the objective and scope for the executor at each step."
+    },
+    "cyberstrike-supervisor": {
+      "name": "Supervisor coordinator",
+      "description": "Coordinates specialists, defines the goal and scope of each assignment, and concludes the work when the overall objective is met."
+    },
+    "cyberstrike-deep": {
+      "name": "Deep coordinator",
+      "description": "Plans work in Deep mode, delegates tasks and combines the results for the user. Supplies each specialist with the objective and scope."
+    },
+    "penetration": {
+      "name": "Penetration testing specialist",
+      "description": "Validates vulnerabilities and assesses their impact using reconnaissance findings within the bounds of an authorized test."
+    },
+    "persistence-maintenance": {
+      "name": "Persistence assessment specialist",
+      "description": "Assesses the risks of persistent access in the environment under review, considering the impact of testing and how to verify rollback."
+    },
+    "privilege-escalation": {
+      "name": "Privilege escalation assessment specialist",
+      "description": "Assesses the risk of gaining additional privileges given the current access level and identifies the evidence needed for safe validation within scope."
+    },
+    "recon": {
+      "name": "Reconnaissance specialist",
+      "description": "Collects information, maps assets and performs an initial attack surface assessment within the defined scope."
+    },
+    "reporting-remediation": {
+      "name": "Reporting and remediation specialist",
+      "description": "Organizes the collected evidence into a report, recommends fixes and identifies what to verify after remediation."
+    },
+    "vulnerability-triage": {
+      "name": "Vulnerability triage specialist",
+      "description": "Reviews potential vulnerabilities against the available evidence, prioritizes them and identifies what needs validation."
+    }
   }
 }
