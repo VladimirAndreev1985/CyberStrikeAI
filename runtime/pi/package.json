@@ -12,7 +12,12 @@
   "dependencies": {
     "@earendil-works/pi-ai": "1.8.0",
     "@earendil-works/pi-coding-agent": "1.8.0",
-    "undici": "8.12.4"
+    "undici": "8.14.1"
+  },
+  "overrides": {
+    "@earendil-works/pi-coding-agent@1.8.0": {
+      "undici": "$undici"
+    }
   },
   "devDependencies": {
     "@types/node": "22.19.19",
