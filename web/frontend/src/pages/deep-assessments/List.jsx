@@ -11,16 +11,15 @@ import {
     PageHeader, SectionCard, DataTable, ErrorBanner, StatusTag, confirmAction, toastError, toastSuccess
 } from '../../components/ui';
 import { formatDateTime, formatNumber } from '../../lib/format';
-import { PERM_DELETE, PERM_WRITE, STATUS_LABEL, canDeleteTask, countsProgress, needsReview, statusText } from './labels';
+import { PERM_DELETE, PERM_WRITE, canDeleteTask, countsProgress, needsReview, statusText } from './labels';
 import CreateAssessmentDrawer from './CreateDrawer';
 
 const { Text } = Typography;
 
-const STATUS_OPTIONS = [
+const FILTER_STATUSES = [
     'draft', 'running', 'paused', 'waiting_progress', 'blocked', 'failed', 'waiting_input', 'waiting_retry',
     'recovering', 'uncertain', 'cleanup_unconfirmed', 'stopped_no_yield', 'completed', 'cancelled'
-]
-    .map(value => ({ value, label: STATUS_LABEL[value] }));
+];
 
 export default function AssessmentList({ onOpen }) {
     const t = useT();
@@ -241,7 +240,10 @@ export default function AssessmentList({ onOpen }) {
                     <Select
                         value={status}
                         onChange={value => setStatus(value || '')}
-                        optionList={[{ value: '', label: t('deepAssessments.all', null, '全部状态') }, ...STATUS_OPTIONS]}
+                        optionList={[
+                            { value: '', label: t('deepAssessments.all', null, '全部状态') },
+                            ...FILTER_STATUSES.map(value => ({ value, label: statusText(t, value) }))
+                        ]}
                         style={{ width: 160 }}
                     />
                 </div>

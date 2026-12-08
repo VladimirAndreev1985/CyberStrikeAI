@@ -5980,6 +5980,7 @@
       "pausing": "Pausing",
       "cancelling": "Stopping",
       "cancelled": "Stopped",
+      "stopped_no_yield": "Stopped without results",
       "recovering": "Awaiting recovery",
       "waiting_retry": "Waiting for model recovery",
       "waiting_input": "Awaiting input",

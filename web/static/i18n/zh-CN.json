@@ -5967,6 +5967,7 @@
       "pausing": "暂停中",
       "cancelling": "停止中",
       "cancelled": "已停止",
+      "stopped_no_yield": "无成果止损",
       "recovering": "待恢复",
       "waiting_retry": "等待模型恢复",
       "waiting_input": "待答复",
