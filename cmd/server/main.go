@@ -34,6 +34,7 @@ func main() {
 	checkUpdate := flag.Bool("check-update", false, "Report whether this installation's own repository has anything newer, then exit")
 	applyUpdate := flag.Bool("update", false, "Fast-forward this installation to its own remote, rebuild the binary, and exit")
 	updateRollback := flag.Bool("update-rollback", false, "Undo the last --update: back to the commit and binary kept before it")
+	restoreBackup := flag.String("restore-backup", "", "Восстановить данные из проверенной резервной копии при остановленном сервере и завершить работу")
 	flag.Parse()
 
 	if handled, code := updateCommandIfNeeded(strings.TrimSpace(*configPath), *checkUpdate, *applyUpdate, *updateRollback); handled {
@@ -80,6 +81,14 @@ func main() {
 	cfg, err := config.Load(cp)
 	if err != nil {
 		fmt.Printf("Failed to load config: %v\n", err)
+		return
+	}
+	if *restoreBackup != "" {
+		if err := app.RestoreBackup(context.Background(), cfg, cp, *restoreBackup); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		fmt.Println("Данные из резервной копии восстановлены. Задачи остаются на паузе. Запустите сервер обычным способом.")
 		return
 	}
 	if localConfig.Created {

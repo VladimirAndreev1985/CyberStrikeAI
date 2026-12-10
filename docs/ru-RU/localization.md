@@ -3,6 +3,11 @@
 Эта ветка содержит перевод интерфейса CyberStrikeAI для форка
 [VladimirAndreev1985/CyberStrikeAI](https://github.com/VladimirAndreev1985/CyberStrikeAI/tree/ru).
 
+## Новые разделы
+
+- [Поиск в интернете и проверка настроек](web-search.md)
+- [Общие функции, диагностика и резервные копии](global-operations.md)
+
 ## Как включить перевод
 
 Выберите **Русский** на экране входа или в меню языка после входа. Выбор сохраняется

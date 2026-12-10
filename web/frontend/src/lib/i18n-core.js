@@ -27,6 +27,7 @@ export function createTranslator(resources, lang) {
     };
 }
 
+let serverMessages = new Map();
 let activeLanguage = 'zh-CN';
 let activeTranslator = createTranslator({}, activeLanguage);
 
@@ -35,6 +36,13 @@ let activeTranslator = createTranslator({}, activeLanguage);
 export function setActiveLocale(lang, resources) {
     activeLanguage = lang;
     activeTranslator = createTranslator(resources, lang);
+    // Сервер возвращает готовый текст. Ключи находим только по полному совпадению с исходной строкой.
+    serverMessages = new Map(Object.entries(resources.fallback?.serverMessages || {})
+        .map(([key, source]) => [source, activeTranslator('serverMessages.' + key, null, source)]));
+}
+
+export function serverMessage(message) {
+    return serverMessages.get(message) ?? message;
 }
 
 export function currentLanguage() {

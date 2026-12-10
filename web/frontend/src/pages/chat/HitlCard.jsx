@@ -1,5 +1,5 @@
-import { translate, localized } from '../../lib/i18n-core.js';
-/** 内联 HITL 审批卡：显示待审批工具与参数，支持批准 / 拒绝 / 忽略。 */
+import { translate, localized, serverMessage } from '../../lib/i18n-core.js';
+/** Карточка HITL показывает инструмент и параметры. Запрос можно одобрить, отклонить или проигнорировать. */
 import { useMemo, useState } from 'react';
 import { Button, Card, Collapse, Input, Space, Tag, Typography } from '@douyinfe/semi-ui';
 import { IconTick, IconClose } from '@douyinfe/semi-icons';
@@ -74,6 +74,16 @@ export default function HitlCard({ item, busy, readOnly, onApprove, onReject, on
                 <Collapse className="chat-block-collapse">
                     <Collapse.Panel itemKey="1" header={<span className="chat-block-title">{t("ui.chat.callArguments", null, "调用参数")}</span>}>
                         <pre className="chat-pre">{argsText}</pre>
+                        {data.payload.scriptSnapshot?.applicable && (
+                            <details>
+                                <summary>
+                                    {t('hitl.scriptSnapshotTitle', null, '脚本审查快照')} · {data.payload.scriptSnapshot.complete ? t('hitl.scriptSnapshotComplete', null, '完整') : t('hitl.scriptSnapshotManual', null, '需人工核对')}
+                                </summary>
+                                <pre className="chat-pre">
+                                    {[data.payload.scriptSnapshot.path, data.payload.scriptSnapshot.sha256, serverMessage(data.payload.scriptSnapshot.problem), data.payload.scriptSnapshot.content].filter(Boolean).join('\n')}
+                                </pre>
+                            </details>
+                        )}
                     </Collapse.Panel>
                 </Collapse>
             )}

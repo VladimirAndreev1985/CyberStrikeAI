@@ -653,3 +653,34 @@ proxy:
   max_attempts: 3
   cooldown: 60
   min_switch_interval: 60 # 间隔内即使失败也不提前切换；0 表示不限制
+
+# Общий поиск в интернете настраивается в разделе «Системные настройки → Поиск в интернете».
+# Обычный чат, несколько агентов Pi и глубокая оценка используют общие настройки поиска.
+# По умолчанию поиск выключен. Он использует собственный прокси и ключи из config.yaml, отдельно от модели и перехвата трафика.
+web_search:
+  enabled: false
+  provider: duckduckgo # Служба поиска — duckduckgo | brave | tavily | deepseek
+  max_results: 5 # Количество результатов от 1 до 10
+  timeout_seconds: 30 # Время ожидания от 5 до 120 секунд
+  proxy_url: "" # Пустое значение означает прямое подключение. Формат — http(s)://host:port или socks5(h)://host:port
+  brave_api_key: ""
+  tavily_api_key: ""
+  deepseek_api_key: "" # Для поиска DeepSeek нужен отдельный ключ Search API, независимый от ключа модели чата.
+
+# «Системные настройки → Общие функции». Настройки действуют во всех режимах агентов. По умолчанию функции выключены.
+operations:
+  fetch_enabled: false # web_fetch читает текст общедоступных страниц и сохраняет снимок источника
+  http_enabled: false # Инструменты HTTP — http_request / read_http_evidence / bind_http_evidence
+  record_http: false # Сохранять в зашифрованном виде данные встроенных HTTP-запросов и чтения веб-страниц
+  record_llm: false # Диагностика запросов к модели через обработчики Pi и HTTP-клиент Go
+  script_review: false # Показывать снимок скрипта при согласовании HITL. Если скрипт определён статически, выполняется проверенная копия.
+  allow_private_http: false # Только для инструмента HTTP-запросов. web_fetch всегда запрещает доступ к частным сетям.
+  retention_days: 7 # Доказательства, связанные с уязвимостями, сохраняются бессрочно
+  max_body_bytes: 262144 # Максимальный размер тела каждого запроса и ответа от 4 КиБ до 2 МиБ
+  sandbox:
+    enabled: false
+    image: ghcr.io/sycun/cyberstrikeai:kali
+    network: none # none отключает сеть, bridge даёт прямой доступ. Также можно указать сеть Docker, созданную администратором.
+    memory_mib: 1024
+    cpus: 1
+    pids: 128

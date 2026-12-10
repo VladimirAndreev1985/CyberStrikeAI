@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { createTranslator, interpolate, localized, setActiveLocale, translate } from '../src/lib/i18n-core.js';
 import { roleDisplayName, roleDisplayDescription } from '../src/lib/built-in-roles.js';
 import { loginErrorMessage } from '../src/lib/login-labels.js';
+import { modelProbeError, operationError, restoreInstructions } from '../src/lib/operation-messages.js';
 import { makeLineage, readLineage } from '../src/pages/graph/lineage.js';
 import { lineageLabel } from '../src/pages/graph/lineage-labels.js';
 import { getInfoProviders } from '../src/pages/info-collect/components/providers.js';
@@ -98,4 +99,20 @@ test('every literal interface key has a Russian entry, including keys missing fr
             assert.equal(typeof target[match[2]], 'string', `${file.pathname}: ${match[2]}`);
         }
     }
+});
+
+test('Сообщения сервера переводятся при показе без подмены данных провайдера и команд', () => {
+    setActiveLocale('ru-RU', resources('ru-RU'));
+    assert.equal(operationError('备份校验失败: 备份包含重复条目'), 'Ошибка проверки резервной копии. В резервной копии обнаружены повторяющиеся записи.');
+    assert.equal(operationError('脚本路径缺失'), 'Не указан путь к скрипту.');
+    assert.equal(operationError('请配置 tavily 搜索 API Key'), 'Укажите ключ поискового API сервиса tavily.');
+    assert.equal(operationError('搜索词须为 1–128 个字符'), 'Введите от 1 до 128 символов для поиска.');
+    const raw = '外部消息 {{model}} — HTTP 429';
+    assert.equal(operationError(raw), raw);
+    assert.equal(restoreInstructions(raw, ru), raw);
+    assert.equal(modelProbeError('Model "test": ' + raw, ru), 'Модель "test" — ' + raw);
+    assert.equal(modelProbeError('Model "test": The provider returned an error without a message.', ru), 'Модель "test" — Провайдер вернул ошибку без пояснения.');
+    setActiveLocale('zh-CN', resources('zh-CN'));
+    assert.equal(operationError('脚本路径缺失'), '脚本路径缺失');
+    setActiveLocale('ru-RU', resources('ru-RU'));
 });

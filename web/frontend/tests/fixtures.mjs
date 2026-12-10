@@ -107,6 +107,7 @@ function makeReads(session) {
             runId: `fixture-run-${id}`, conversationId: CONVERSATION.id,
             title: `示例任务 ${id}`, status: 'running', startedAt: STAMP
         })) },
+        '/api/evidence': { items: [], next_offset: 0, has_more: false },
         '/api/vulnerabilities/stats': { total: 3, distinct: 3, by_severity: { critical: 1, high: 1, medium: 0, low: 1, info: 0 }, by_status: { open: 3 } },
         '/api/vulnerabilities': { vulnerabilities, total: 3, page: 1, limit: 20 },
         '/api/vulnerabilities/filter-options': { project_ids: [PROJECT.id], conversation_tags: [], task_tags: [], assessment_ids: [] },

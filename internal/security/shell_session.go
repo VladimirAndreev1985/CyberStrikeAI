@@ -32,6 +32,12 @@ func StartShellSessionContext(ctx context.Context, cmd *exec.Cmd) (*ShellSession
 	return startShellSessionContext(ctx, cmd, cmd.Start)
 }
 
+// StartHostShellSessionContext запускает вспомогательный процесс на хосте в пределах
+// ProcessScope вызывающей стороны, за пределами Docker-контейнера задачи.
+func StartHostShellSessionContext(ctx context.Context, cmd *exec.Cmd) (*ShellSession, error) {
+	return startShellSessionWithOptions(ctx, cmd, cmd.Start, false)
+}
+
 func (s *ShellSession) Wait() error {
 	if s == nil || s.Cmd == nil {
 		return nil

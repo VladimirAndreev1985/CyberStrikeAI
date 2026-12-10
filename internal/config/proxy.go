@@ -7,7 +7,8 @@ import (
 	"strings"
 )
 
-// ProxyConfig governs only the built-in HTTP test tool, never process-wide routing.
+// ProxyConfig задаёт маршруты встроенных HTTP-клиентов к целевым ресурсам и настройки отдельных задач.
+// Подключения к API моделей и маршрутизация всего процесса настраиваются отдельно.
 type ProxyConfig struct {
 	Mode              string `yaml:"mode" json:"mode"`
 	URL               string `yaml:"proxy_url" json:"proxy_url"`

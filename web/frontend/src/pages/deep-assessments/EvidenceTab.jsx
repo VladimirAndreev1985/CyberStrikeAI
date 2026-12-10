@@ -1,5 +1,5 @@
 import { translate, localized } from '../../lib/i18n-core.js';
-/** 证据：原始回执、证据路径、历次测评对照与端点证据。 */
+/** Записи выполнения, HTTP-данные, связи доказательств, история оценок и данные конечных точек. */
 import { useEffect, useMemo, useState } from 'react';
 import {
     Button, Input, InputNumber, Select, Space, Tag, Typography
@@ -12,16 +12,18 @@ import {
     SectionCard, DataTable, ErrorBanner, KeyValueList, JsonViewer, StatusTag, Drawer, toastWarning
 } from '../../components/ui';
 import { formatDateTime } from '../../lib/format';
+import { EvidencePanel } from '../evidence';
 import { kindText, parseMaybeJson, stateText, statusText } from './labels';
 
 const { Text, Paragraph } = Typography;
 
-const getAllModes = localized(t => ([
-    { value: 'receipts', label: t("deepAssessments.nodeReader.output", null, "执行回执") },
-    { value: 'path', label: t("ui.deepAssessments.evidencePatha79f88", null, "证据路径") },
-    { value: 'history', label: t("ui.deepAssessments.previousAssessments", null, "历次测评"), permission: 'asset:read' },
-    { value: 'endpoints', label: t("ui.deepAssessments.endpointEvidence", null, "端点证据"), permission: 'asset:read' }
-]));
+const ALL_MODES = [
+    { value: 'receipts', i18n: 'deepAssessments.evidenceReceiptsMode', label: '执行回执' },
+    { value: 'http', i18n: 'evidence.httpMode', label: 'HTTP 原始证据', permission: 'monitor:read' },
+    { value: 'path', i18n: 'deepAssessments.evidencePathMode', label: '证据路径' },
+    { value: 'history', i18n: 'deepAssessments.evidenceHistoryMode', label: '历次测评', permission: 'asset:read' },
+    { value: 'endpoints', i18n: 'deepAssessments.evidenceEndpointsMode', label: '端点证据', permission: 'asset:read' }
+];
 
 const MAX_RECEIPT_CHARS = 200000;
 
@@ -41,14 +43,15 @@ export default function EvidenceTab({ id, criterion = 0, factId = '', stepId = '
     const t = useT();
     const { hasPermission } = useAuth();
     const modes = useMemo(
-        () => getAllModes(t).filter(item => !item.permission || hasPermission(item.permission)),
-        [hasPermission, t]
+        () => ALL_MODES.filter(item => !item.permission || hasPermission(item.permission)),
+        [hasPermission]
     );
     const [mode, setMode] = useState(criterion > 0 || factId ? 'path' : 'receipts');
     const activeMode = modes.some(item => item.value === mode) ? mode : 'receipts';
 
     const [offset, setOffset] = useState(0);
     const [receipt, setReceipt] = useState(null);
+    const [httpExecutionFilter, setHttpExecutionFilter] = useState('');
 
     const receipts = useResource(
         () => api.get(`/deep-assessments/${id}/receipts`, { offset, step_id: stepId }),
@@ -183,9 +186,12 @@ export default function EvidenceTab({ id, criterion = 0, factId = '', stepId = '
                     <Space>
                         <Select
                             value={activeMode}
-                            onChange={value => setMode(value || 'receipts')}
-                            optionList={modes.map(item => ({ value: item.value, label: item.label }))}
-                            style={{ width: 160 }}
+                            onChange={value => {
+                                setMode(value || 'receipts');
+                                if (value !== 'http') setHttpExecutionFilter('');
+                            }}
+                            optionList={modes.map(item => ({ value: item.value, label: t(item.i18n, null, item.label) }))}
+                            style={{ width: 170 }}
                         />
                         <Button
                             size="small"
@@ -218,6 +224,19 @@ export default function EvidenceTab({ id, criterion = 0, factId = '', stepId = '
                                 </Button>
                             </Space>
                         </div>
+                    </>
+                ) : null}
+
+                {activeMode === 'http' ? (
+                    <>
+                        {httpExecutionFilter ? (
+                            <Space style={{ marginBottom: 12 }}>
+                                <Tag color="blue" closable onClose={() => setHttpExecutionFilter('')}>
+                                    {t('evidence.filteredByExecution', null, '按执行 ID 过滤')} · {httpExecutionFilter}
+                                </Tag>
+                            </Space>
+                        ) : null}
+                        <EvidencePanel assessmentId={id} executionId={httpExecutionFilter} />
                     </>
                 ) : null}
 
@@ -398,6 +417,22 @@ export default function EvidenceTab({ id, criterion = 0, factId = '', stepId = '
                                 { label: t("mcpDetailModal.executionId", null, "执行 ID"), value: receipt.execution_id || '—' }
                             ]}
                         />
+                        {receipt.execution_id && hasPermission('monitor:read') ? (
+                            <Space style={{ marginTop: 12 }}>
+                                <Button
+                                    size="small"
+                                    theme="solid"
+                                    type="primary"
+                                    onClick={() => {
+                                        setHttpExecutionFilter(receipt.execution_id);
+                                        setReceipt(null);
+                                        setMode('http');
+                                    }}
+                                >
+                                    {t('evidence.openLinkedHttp', null, '查看关联 HTTP 证据与重发器')}
+                                </Button>
+                            </Space>
+                        ) : null}
                         <section className="assessment-section">
                             <Text strong>{t("ui.chat.callArguments", null, "调用参数")}</Text>
                             <JsonViewer title="arguments" value={receiptValue(receipt.arguments)} collapsed={false} />

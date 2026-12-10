@@ -1,3 +1,4 @@
+import { operationError } from './operation-messages.js';
 import { translate } from './i18n-core.js';
 /**
  * HTTP 访问层：统一注入会话令牌、解析错误、处理 401 失效。
@@ -237,6 +238,5 @@ export function postStream(path, body, { onEvent, onError, onClose, signal } = {
 
 export function errorMessage(error, fallback = translate("mcp.operationFailed", null, "操作失败")) {
     if (!error) return fallback;
-    if (typeof error === 'string') return error;
-    return error.message || fallback;
+    return operationError(typeof error === 'string' ? error : error.message || fallback);
 }

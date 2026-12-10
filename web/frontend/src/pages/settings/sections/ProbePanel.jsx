@@ -3,6 +3,7 @@
  */
 import { useEffect, useId, useState } from 'react';
 import { Banner, Button, Collapse, Input, Select, Space, Tag, Typography } from '@douyinfe/semi-ui';
+import { modelProbeError } from '../../../lib/operation-messages.js';
 import { api } from '../../../lib/http';
 import { useT } from '../../../lib/i18n';
 import { modelChannelOptions, selectedModelChannelName } from '../../../lib/model-channel';
@@ -133,7 +134,7 @@ function ProbeOutput({ state, defaultWindow, defaultWindowSource, model, onModel
                     type={payload.supported === false ? 'info' : 'danger'}
                     bordered
                     closeIcon={null}
-                    description={payload.error || t('settingsBasic.modelsListFailed', null, '获取模型列表失败')}
+                    description={modelProbeError(payload.error, t) || t('settingsBasic.modelsListFailed', null, '获取模型列表失败')}
                 />
             );
         }
@@ -167,14 +168,14 @@ function ProbeOutput({ state, defaultWindow, defaultWindowSource, model, onModel
                 {payload.success ? (
                     <KeyValueList columns={3} items={summarizeTest(t, payload)} />
                 ) : (
-                    <Banner type="danger" bordered closeIcon={null} description={payload.error || t('settingsBasic.testFailed', null, '连接失败')} />
+                    <Banner type="danger" bordered closeIcon={null} description={modelProbeError(payload.error, t) || t('settingsBasic.testFailed', null, '连接失败')} />
                 )}
             </div>
         );
     }
 
     if (!payload.success) {
-        return <Banner type="danger" bordered closeIcon={null} description={payload.error || t('settingsBasic.testFailed', null, '连接失败')} />;
+        return <Banner type="danger" bordered closeIcon={null} description={modelProbeError(payload.error, t) || t('settingsBasic.testFailed', null, '连接失败')} />;
     }
     const fallbackWindow = !payload.context_window && !payload.context_runtime_unknown ? defaultWindow : 0;
     const warnings = (Array.isArray(payload.context_warnings) ? payload.context_warnings : [])

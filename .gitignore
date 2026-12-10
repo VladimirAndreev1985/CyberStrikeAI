@@ -83,3 +83,7 @@ Thumbs.db
 desktop.ini
 .idea/
 .vscode/
+
+# Рабочие деревья Git могут использовать общие каталоги зависимостей через локальные символические ссылки.
+/runtime/pi/node_modules
+/web/frontend/node_modules
