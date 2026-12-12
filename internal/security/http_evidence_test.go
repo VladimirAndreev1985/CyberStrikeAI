@@ -57,6 +57,9 @@ func TestRecordHTTPFrameworkEvidenceUnifiedCapture(t *testing.T) {
 	if rec.Source != "http-framework-test" || rec.Status != 200 || rec.Method != "POST" || rec.ProjectID != "proj-1" {
 		t.Fatalf("unexpected metadata: %+v", rec)
 	}
+	if rec.Provenance == nil || rec.Provenance.CaptureMode != evidence.CaptureModeStdoutBridge {
+		t.Fatalf("Не сохранён источник записи, получили %+v", rec.Provenance)
+	}
 	if rec.Payload.RequestHeaders.Get("Authorization") != "[REDACTED]" || rec.Payload.ResponseHeaders.Get("Set-Cookie") != "[REDACTED]" {
 		t.Fatalf("sensitive headers were not redacted: req=%v resp=%v", rec.Payload.RequestHeaders, rec.Payload.ResponseHeaders)
 	}

@@ -206,9 +206,22 @@ func (s *Service) Send(ctx context.Context, in Request, fetch bool) (*Response, 
 		if truncated {
 			body = body[:cfg.MaxBodyBytes]
 		}
-		record := evidence.Record{Identity: evidence.IdentityFrom(ctx), Kind: "http", Source: "http_request", Method: in.Method, URL: u.String(), Status: resp.StatusCode, DurationMS: time.Since(start).Milliseconds(), Truncated: truncated}
+		captureMode := evidence.CaptureModeDirectHTTP
+		source := "http_request"
 		if fetch {
-			record.Source = "web_fetch"
+			captureMode = evidence.CaptureModeWebFetch
+			source = "web_fetch"
+		}
+		record := evidence.Record{
+			Identity:   evidence.IdentityFrom(ctx),
+			Kind:       "http",
+			Source:     source,
+			Method:     in.Method,
+			URL:        u.String(),
+			Status:     resp.StatusCode,
+			DurationMS: time.Since(start).Milliseconds(),
+			Truncated:  truncated,
+			Provenance: &evidence.Provenance{CaptureMode: captureMode},
 		}
 		id, saveErr := s.Store.Save(ctx, record, evidence.Payload{RequestHeaders: req.Header, Request: []byte(in.Body), ResponseHeaders: resp.Header, Response: body})
 		if saveErr != nil {

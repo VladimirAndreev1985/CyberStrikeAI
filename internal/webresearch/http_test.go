@@ -68,6 +68,14 @@ func TestFetchAndRequestViaPinnedProxy(t *testing.T) {
 	if e != nil || !strings.Contains(out.Body, "Official source") || strings.Contains(out.Body, "hidden") || out.EvidenceID == "" {
 		t.Fatal(out, e)
 	}
+	checkOrigin := func(id, want string) {
+		t.Helper()
+		record, err := s.Get(context.Background(), id, false)
+		if err != nil || record.Provenance == nil || record.Provenance.CaptureMode != want {
+			t.Fatalf("Ожидался источник %q, ошибка чтения %v", want, err)
+		}
+	}
+	checkOrigin(out.EvidenceID, evidence.CaptureModeWebFetch)
 	if _, e = service.Send(context.Background(), Request{URL: "http://example.com/redirect"}, true); e == nil {
 		t.Fatal("private redirect allowed")
 	}
@@ -76,6 +84,7 @@ func TestFetchAndRequestViaPinnedProxy(t *testing.T) {
 	if e != nil || out.Status != 302 || calls != before+1 {
 		t.Fatal(out, e, calls)
 	}
+	checkOrigin(out.EvidenceID, evidence.CaptureModeDirectHTTP)
 	if _, e = service.Send(context.Background(), Request{URL: "file:///etc/passwd"}, true); e == nil {
 		t.Fatal("file URL allowed")
 	}

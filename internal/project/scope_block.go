@@ -20,11 +20,12 @@ const ScopeAuthorizationPolicy = "## 项目授权边界\n" +
 
 // projectScopePayload 解析 projects.scope_json（约定字段，可扩展）。
 type projectScopePayload struct {
-	Targets      []string          `json:"targets"`
-	Exclude      []string          `json:"exclude"`
-	Notes        string            `json:"notes"`
-	Constraints  []scopeConstraint `json:"constraints"`
-	NoiseProfile string            `json:"noise_profile"`
+	Targets       []string          `json:"targets"`
+	Exclude       []string          `json:"exclude"`
+	Notes         string            `json:"notes"`
+	Constraints   []scopeConstraint `json:"constraints"`
+	NoiseProfile  string            `json:"noise_profile"`
+	StrictTargets bool              `json:"strict_targets,omitempty"`
 }
 
 type scopeConstraint struct {
@@ -97,6 +98,9 @@ func BuildScopeBlock(proj *database.Project) string {
 		b.WriteString("\n```\n")
 	}
 	b.WriteString("\n若目标不在 targets 内或命中 exclude，不得主动扫描/利用；需用户明确扩大授权后再继续。\n")
+	if payload.StrictTargets && len(payload.Targets) > 0 {
+		b.WriteString("В проекте включён строгий режим (strict_targets). Соблюдайте список разрешённых адресов и все исключения проекта.\n")
+	}
 	b.WriteString(noise)
 	return b.String()
 }

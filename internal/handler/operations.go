@@ -12,6 +12,7 @@ import (
 	"cyberstrike-ai/internal/database"
 	"cyberstrike-ai/internal/evidence"
 	"cyberstrike-ai/internal/mcp"
+	"cyberstrike-ai/internal/project"
 	"cyberstrike-ai/internal/sandbox"
 	"cyberstrike-ai/internal/security"
 	"cyberstrike-ai/internal/webresearch"
@@ -290,6 +291,10 @@ func (h *OperationsHandler) Send(c *gin.Context) {
 			id.ConversationID = original.ConversationID
 			id.ProjectID = original.ProjectID
 		}
+	}
+	if scopeErr := project.EvaluateProjectScope(h.DB, c.Request.Context(), id.ProjectID, id.ConversationID, "http_request", map[string]any{"url": req.URL}); scopeErr != nil {
+		c.JSON(403, gin.H{"error": scopeErr.Error()})
+		return
 	}
 	ctx := evidence.WithIdentity(c.Request.Context(), id)
 	out, e := h.Research.Send(ctx, req.Request, false)

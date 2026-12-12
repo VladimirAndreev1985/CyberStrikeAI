@@ -12,6 +12,7 @@ import (
 	"cyberstrike-ai/internal/database"
 	"cyberstrike-ai/internal/mcp"
 	"cyberstrike-ai/internal/mcp/builtin"
+	"cyberstrike-ai/internal/project"
 )
 
 func mcpToolAuthorizer(db *database.DB) func(context.Context, string, map[string]interface{}) error {
@@ -48,6 +49,10 @@ func mcpToolAuthorizer(db *database.DB) func(context.Context, string, map[string
 				return fmt.Errorf("no access to tool execution %s", id)
 			}
 			return nil
+		}
+
+		if err := project.EvaluateProjectScope(db, ctx, mcp.MCPProjectIDFromContext(ctx), mcpAuthorizationConversationID(ctx), toolName, args); err != nil {
+			return err
 		}
 
 		switch toolName {
