@@ -1,11 +1,70 @@
 import { useEffect, useState } from 'react';
-import { Banner, Button, Input, Space, Switch, Typography } from '@douyinfe/semi-ui';
+import { Banner, Button, Input, Space, Switch, Tag, Typography } from '@douyinfe/semi-ui';
 import { api } from '../../../lib/http';
 import { useAuth } from '../../../lib/auth';
 import { useT } from '../../../lib/i18n';
 import { useResource } from '../../../components/hooks';
 import { ErrorBanner, SectionCard, toastSuccess } from '../../../components/ui';
 import { LoadingBlock, PermissionBanner } from './common';
+
+function HealthSection() {
+    const t = useT();
+    const [health, setHealth] = useState(null);
+    const [checking, setChecking] = useState(false);
+    const [error, setError] = useState(null);
+    const check = async () => {
+        if (checking) return;
+        setChecking(true);
+        setError(null);
+        setHealth(null);
+        try {
+            setHealth(await api.get('/config/operations/health'));
+        } catch (e) {
+            setError(e);
+        } finally {
+            setChecking(false);
+        }
+    };
+    const backup = health?.backup_posture;
+    const trust = health?.external_mcp_trust;
+    const unavailable = trust?.unavailable_servers || [];
+    return (
+        <SectionCard title={t('operations.healthTitle')} description={t('operations.healthDesc')}>
+            <Button loading={checking} onClick={check}>{t('operations.runHealthCheck')}</Button>
+            <ErrorBanner error={error} />
+            {health && (
+                <div role="status" style={{ marginTop: 12, display: 'grid', gap: 12 }}>
+                    <Space wrap>
+                        {backup?.encrypted_export_required && <Tag color="green">{t('operations.healthBackupEnc')}</Tag>}
+                        {backup?.secret_key_excluded && <Tag color="green">{t('operations.healthKeyExcluded')}</Tag>}
+                        {backup?.external_secret_key && <Tag color="blue">{t('operations.healthExtKey')}</Tag>}
+                        {backup?.local_secret_key_present && !backup?.external_secret_key && <Tag>{t('operations.healthLocalKey')}</Tag>}
+                        {health.sandbox && (
+                            <Tag color={health.sandbox.available ? 'green' : 'grey'}>
+                                {health.sandbox.available ? t('operations.dockerAvailable') : t('operations.dockerUnavailable')}
+                            </Tag>
+                        )}
+                    </Space>
+                    {trust && (
+                        <Typography.Text>
+                            {t('operations.healthExtMCP', {
+                                trusted: trust.trusted || 0, drifted: trust.drifted || 0, unreviewed: trust.unreviewed || 0
+                            })}
+                        </Typography.Text>
+                    )}
+                    {trust?.drifted > 0 && (
+                        <Banner type="danger" closeIcon={null}
+                            description={t('operations.healthDrift', { servers: (trust.drifted_servers || []).join(', ') })} />
+                    )}
+                    {unavailable.length > 0 && (
+                        <Banner type="warning" closeIcon={null}
+                            description={t('operations.healthUnavailable', { servers: unavailable.join(', ') })} />
+                    )}
+                </div>
+            )}
+        </SectionCard>
+    );
+}
 
 export default function OperationsSection() {
     const t = useT();
@@ -120,6 +179,7 @@ export default function OperationsSection() {
                 </Typography.Paragraph>
             )}
         </SectionCard>
+        <HealthSection />
         <ErrorBanner error={error} />
         <Button theme="solid" disabled={locked} loading={busy} onClick={save}>{t('operations.save', null, '保存全局能力配置')}</Button>
     </>;

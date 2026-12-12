@@ -107,3 +107,31 @@ test('Экспорт защищённой копии проверяет длин
     await expect(confirm).toHaveValue('');
     await expect(main).not.toContainText(/[\u3400-\u9fff]/u);
 });
+
+test('Сверка каталогов MCP различает изменения и недоступность сервера', async ({ page, mockApi }) => {
+    mockApi.respond('GET', '/api/config/operations', { json: { sandbox: { network: 'none' } } });
+    const path = '/api/config/operations/health';
+    let checks = 0;
+    mockApi.respond('GET', path, () => ({ json: {
+        backup_posture: { encrypted_export_required: true, secret_key_excluded: true, external_secret_key: true },
+        sandbox: { available: true },
+        external_mcp_trust: ++checks === 1
+            ? { trusted: 1, drifted: 1, unreviewed: 2, drifted_servers: ['notes'], unavailable_servers: ['calendar'] }
+            : { trusted: 5, drifted: 0, unreviewed: 0, drifted_servers: [], unavailable_servers: [] }
+    } }));
+    const settings = await visit(page, 'settings?section=operations');
+    const check = settings.getByRole('button', { name: 'Проверить настройки и ограничения' });
+    await expect(check).toBeVisible();
+    expect(checks).toBe(0);
+    await check.click();
+    await expect(settings).toContainText('Совпадают с эталоном — 1 · Изменены — 1 · Без эталона — 2');
+    await expect(settings).toContainText('параметры на серверах notes');
+    await expect(settings).toContainText('Не удалось проверить каталоги MCP на серверах calendar');
+    await expect(settings).toContainText('Файл secret.key исключён из копии');
+    await expect(settings).not.toContainText(/[\u3400-\u9fff]|\{\{/u);
+    await check.click();
+    await expect(settings).toContainText('Совпадают с эталоном — 5');
+    await expect(settings).not.toContainText('на серверах notes');
+    await expect(settings).not.toContainText('на серверах calendar');
+    expect(mockApi.writes()).toEqual([]);
+});

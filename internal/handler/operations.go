@@ -26,6 +26,7 @@ type OperationsHandler struct {
 	Research *webresearch.Service
 	DB       *database.DB
 	Config   *ConfigHandler
+	catalog  externalToolCatalog
 }
 
 func (h *ConfigHandler) InitOperations(db *database.DB) error {
@@ -77,6 +78,12 @@ func (h *ConfigHandler) RegisterOperationsRoutes(r *gin.RouterGroup) {
 		return
 	}
 	o := h.operations
+	if h.externalMCPMgr != nil {
+		o.catalog = h.externalMCPMgr
+	}
+	r.GET("/external-mcp/:name/trust", o.GetExternalMCPTrust)
+	r.POST("/external-mcp/:name/trust/approve", o.ApproveExternalMCPTrust)
+	r.GET("/config/operations/health", o.Health)
 	r.GET("/config/operations", o.GetConfig)
 	r.GET("/config/backup", o.BackupStatus)
 	r.POST("/config/backup/export", o.BackupExport)
