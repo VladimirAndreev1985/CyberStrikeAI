@@ -49,3 +49,54 @@ func TestMCPProjectScopeAppliesBeforeInvocation(t *testing.T) {
 		}
 	}
 }
+
+func TestExternalMCPProjectScope(t *testing.T) {
+	db, err := database.NewDB(filepath.Join(t.TempDir(), "scope.db"), zap.NewNop())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	p, err := db.CreateProject(&database.Project{
+		Name: "Справка", ScopeJSON: `{"targets":["docs.example.org"],"exclude":["drafts.docs.example.org"],"strict_targets":true}`,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	conv, err := db.CreateConversation("Черновик", database.ConversationCreateMeta{ProjectID: p.ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := authctx.WithPrincipal(context.Background(), authctx.NewPrincipal(
+		"test", "test", database.RBACScopeAll, map[string]bool{"mcp:external:execute": true},
+	))
+	authorize := externalMCPToolAuthorizer(db)
+	// Префикс project_ освобождает от проверки только встроенные инструменты.
+	const tool = "project_docs::preview"
+	for _, ctx := range []context.Context{mcp.WithMCPConversationID(base, conv.ID), mcp.WithMCPProjectID(base, p.ID)} {
+		if err := authorize(ctx, tool, map[string]any{"url": "https://docs.example.org/"}); err != nil {
+			t.Fatalf("Разрешённый адрес отклонён: %v", err)
+		}
+		for url, kind := range map[string]string{
+			"https://drafts.docs.example.org/": "excluded",
+			"https://other.example.net/":       "outside_allowlist",
+		} {
+			var violation *project.ScopeViolation
+			err := authorize(ctx, tool, map[string]any{"url": url})
+			if !errors.As(err, &violation) || violation.Kind != kind {
+				t.Errorf("Для %s ожидался отказ %s, получено %v", url, kind, err)
+			}
+		}
+	}
+	for _, ctx := range []context.Context{mcp.WithMCPConversationID(base, "missing"), mcp.WithMCPProjectID(base, "missing")} {
+		if err := authorize(ctx, tool, nil); err == nil {
+			t.Error("Вызов разрешён при недоступных правилах проекта или привязке диалога")
+		}
+	}
+	unbound, err := db.CreateConversation("Без проекта", database.ConversationCreateMeta{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := authorize(mcp.WithMCPConversationID(base, unbound.ID), tool, nil); err != nil {
+		t.Fatalf("Для существующего диалога без проекта достаточно прав пользователя: %v", err)
+	}
+}

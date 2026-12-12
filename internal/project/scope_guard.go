@@ -456,6 +456,27 @@ func EvaluateProjectScope(db *database.DB, ctx context.Context, projectID, conve
 			pid = strings.TrimSpace(resolved)
 		}
 	}
+	return checkProjectArguments(db, pid, args, mode)
+}
+
+// EvaluateExternalProjectScope проверяет все внешние MCP по правилам проекта.
+// Исключения для встроенных инструментов относятся только к их локальным реализациям.
+func EvaluateExternalProjectScope(db *database.DB, projectID, conversationID string, args any) error {
+	if db == nil {
+		return fmt.Errorf("действие заблокировано, база правил проекта недоступна")
+	}
+	pid := strings.TrimSpace(projectID)
+	if cid := strings.TrimSpace(conversationID); pid == "" && cid != "" {
+		resolved, err := db.GetConversationProjectID(cid)
+		if err != nil {
+			return fmt.Errorf("действие заблокировано, не удалось определить проект диалога")
+		}
+		pid = resolved
+	}
+	return checkProjectArguments(db, pid, args, ScopeCheckFull)
+}
+
+func checkProjectArguments(db *database.DB, pid string, args any, mode ScopeCheckMode) error {
 	if pid == "" {
 		return nil
 	}

@@ -775,6 +775,7 @@
     "constraintHuman": "أضيف يدويًا",
     "addScopeConstraint": "إضافة قيد",
     "noiseProfile": "ملف حمل الطلبات",
+    "strictTargets": "قائمة عناوين صارمة. عند تحديد عناوين مسموح بها، تُحظر الطلبات إلى أي عنوان خارج القائمة.",
     "noiseOff": "إيقاف",
     "noiseQuiet": "حمل منخفض",
     "noiseBalanced": "متوازن",

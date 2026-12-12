@@ -258,6 +258,19 @@ export default function SettingsPanel({ project, canWrite, canDelete, onChanged,
                                 {noiseProfiles.map(({ value, label }) => <Radio key={value} value={value}>{label}</Radio>)}
                             </RadioGroup>
                         </div>
+                        <div className="project-switch-row">
+                            <Switch
+                                aria-labelledby={`${labelId}-strict-targets`}
+                                checked={scope.strict_targets === true}
+                                disabled={!canWrite}
+                                onChange={checked => updateScope({ strict_targets: checked })}
+                            />
+                            <Text size="small">
+                                <span id={`${labelId}-strict-targets`}>
+                                    {t('projects.strictTargets', null, '严格地址列表。如果允许列表非空，则阻止访问列表外的地址。')}
+                                </span>
+                            </Text>
+                        </div>
                     </>
                 )}
             </div>

@@ -1,4 +1,4 @@
-import { test, expect, ready, PROJECT } from './fixtures.mjs';
+import { test, expect, ready, visit, PROJECT, READ_PERMISSIONS } from './fixtures.mjs';
 
 test('structured scope writes back to the existing JSON object', async ({ page, mockApi }) => {
     const path = `/api/projects/${PROJECT.id}`;
@@ -40,4 +40,43 @@ test('structured scope writes back to the existing JSON object', async ({ page, 
     await expect(noise.getByRole('radio', { name: '低噪音' })).toBeChecked();
     await expect(audit).toHaveAttribute('aria-checked', 'true');
     await audit.scrollIntoViewIfNeeded();
+});
+
+test.describe('Строгий список адресов', () => {
+    test.use({ appLanguage: 'ru-RU' });
+
+    test('переключатель сохраняет выбор и остальные правила проекта', async ({ page, mockApi }) => {
+        const path = `/api/projects/${PROJECT.id}`;
+        const initial = { targets: ['docs.example.org'], exclude: ['old.docs.example.org'], extra: { revision: 3 } };
+        const project = { ...PROJECT, scope_json: JSON.stringify(initial) };
+        mockApi.respond('GET', path, { json: project });
+        mockApi.respond('PUT', path, ({ body }) => {
+            Object.assign(project, body);
+            return { json: project };
+        });
+        const main = await visit(page, `projects?id=${PROJECT.id}&tab=settings`);
+        const toggle = main.getByRole('switch', { name: /^Строгий список адресов/ });
+        await expect(toggle).not.toBeChecked();
+        for (const enabled of [true, false]) {
+            await toggle.click();
+            await main.getByRole('button', { name: 'Сохранить', exact: true }).click();
+            await expect.poll(() => JSON.parse(project.scope_json)).toEqual({ ...initial, strict_targets: enabled });
+            await page.reload();
+            await expect(toggle).toHaveAttribute('aria-checked', String(enabled));
+        }
+    });
+
+    test.describe('Доступ на чтение', () => {
+        test.use({ appPermissions: READ_PERMISSIONS });
+
+        test('показывает сохранённое состояние без права изменения', async ({ page, mockApi }) => {
+            const path = `/api/projects/${PROJECT.id}`;
+            mockApi.respond('GET', path, { json: { ...PROJECT, scope_json: '{"strict_targets":true}' } });
+            const main = await visit(page, `projects?id=${PROJECT.id}&tab=settings`);
+            const toggle = main.getByRole('switch', { name: /^Строгий список адресов/ });
+            await expect(toggle).toBeChecked();
+            await expect(toggle).toBeDisabled();
+            expect(mockApi.calls('PUT', path)).toHaveLength(0);
+        });
+    });
 });

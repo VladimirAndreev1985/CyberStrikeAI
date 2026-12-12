@@ -884,7 +884,7 @@
     "credAddBtn": "Add credential",
     "credSaveBtn": "Encrypt and save",
     "credEmpty": "No credentials saved for this project",
-    "strictTargets": "Enforce the project allowlist at every entry point. In addition to exclude, block targets outside the targets list.",
+    "strictTargets": "Strict address list. When the allowlist contains addresses, block requests to addresses outside it.",
     "credRevokeConfirm": "Revoke “{{label}}” now? Agents will lose access immediately across all entry points.",
     "credDeleteConfirm": "Permanently delete “{{label}}”?",
     "credKind_bearer": "Bearer token",

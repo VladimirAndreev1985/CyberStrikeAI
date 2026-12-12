@@ -319,8 +319,8 @@ func mcpToolAuthorizer(db *database.DB) func(context.Context, string, map[string
 	}
 }
 
-func externalMCPToolAuthorizer() func(context.Context, string, map[string]interface{}) error {
-	return func(ctx context.Context, toolName string, _ map[string]interface{}) error {
+func externalMCPToolAuthorizer(db *database.DB) func(context.Context, string, map[string]interface{}) error {
+	return func(ctx context.Context, toolName string, args map[string]interface{}) error {
 		principal, ok := authctx.PrincipalFromContext(ctx)
 		if !ok {
 			return fmt.Errorf("missing authenticated principal")
@@ -334,7 +334,7 @@ func externalMCPToolAuthorizer() func(context.Context, string, map[string]interf
 		if strings.TrimSpace(toolName) == "" {
 			return fmt.Errorf("missing external tool name")
 		}
-		return nil
+		return project.EvaluateExternalProjectScope(db, mcp.MCPProjectIDFromContext(ctx), mcpAuthorizationConversationID(ctx), args)
 	}
 }
 

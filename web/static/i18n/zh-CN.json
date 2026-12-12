@@ -872,7 +872,7 @@
     "credAddBtn": "新增凭据",
     "credSaveBtn": "加密保存",
     "credEmpty": "暂无项目加密凭据",
-    "strictTargets": "开启目标白名单严格模式（除默认拦截 exclude 外，全入口同时拦截不在 targets 内的目标）",
+    "strictTargets": "严格地址列表。如果允许列表非空，则阻止访问列表外的地址。",
     "credRevokeConfirm": "确认立即撤销「{{label}}」？撤销后所有入口的 Agent 将无法再提取此凭据。",
     "credDeleteConfirm": "确认永久删除凭据「{{label}}」？",
     "credKind_bearer": "Bearer Token",
