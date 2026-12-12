@@ -116,3 +116,15 @@ test('Сообщения сервера переводятся при показ
     assert.equal(operationError('脚本路径缺失'), '脚本路径缺失');
     setActiveLocale('ru-RU', resources('ru-RU'));
 });
+
+test('Проверка резервной копии на русском сохраняет команду и объясняет отказ из-за ключа', () => {
+    setActiveLocale('ru-RU', resources('ru-RU'));
+    const command = "./cyberstrike-ai -config 'путь/файл' -restore-backup 'a b.tar.gz'";
+    const legacy = '停止 CSAI 后，在部署目录执行 ' + command + '；完成后正常启动。恢复不会自动开始任务。';
+    assert.equal(restoreInstructions(legacy, ru), ru('backup.restoreInstructions', { command }));
+    assert.equal(operationError('备份校验失败: 备份不允许包含明文 secret.key'), 'Ошибка проверки резервной копии. Копия не должна содержать незашифрованный файл secret.key.');
+    assert.equal(operationError('备份校验失败: 备份口令错误或归档已损坏'), 'Ошибка проверки резервной копии. Неверный пароль или архив повреждён.');
+    assert.match(ru('backup.warning'), /data\/secret\.key/);
+    assert.match(ru('backup.warning'), /\.csai-backup/);
+    assert.match(ru('backup.desc'), /не зашифрован/);
+});

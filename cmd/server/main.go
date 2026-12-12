@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"cyberstrike-ai/internal/app"
+	"cyberstrike-ai/internal/backup"
 	"cyberstrike-ai/internal/config"
 	"cyberstrike-ai/internal/database"
 	"cyberstrike-ai/internal/logger"
@@ -84,8 +85,29 @@ func main() {
 		return
 	}
 	if *restoreBackup != "" {
-		if err := app.RestoreBackup(context.Background(), cfg, cp, *restoreBackup); err != nil {
-			fmt.Fprintln(os.Stderr, err)
+		passphrase := os.Getenv("CSAI_BACKUP_PASSPHRASE")
+		encrypted, encErr := backup.IsEncryptedFile(*restoreBackup)
+		if encErr != nil {
+			fmt.Fprintln(os.Stderr, encErr)
+			os.Exit(1)
+		}
+		if encrypted && strings.TrimSpace(passphrase) == "" {
+			if term.IsTerminal(int(os.Stdin.Fd())) {
+				fmt.Fprint(os.Stderr, "Введите пароль резервной копии → ")
+				rawPass, passErr := term.ReadPassword(int(os.Stdin.Fd()))
+				fmt.Fprintln(os.Stderr)
+				if passErr != nil {
+					fmt.Fprintln(os.Stderr, "Не удалось прочитать пароль резервной копии.", passErr)
+					os.Exit(1)
+				}
+				passphrase = string(rawPass)
+			} else {
+				fmt.Fprintln(os.Stderr, "Для расшифровки копии введите пароль в интерактивном терминале или задайте переменную CSAI_BACKUP_PASSPHRASE.")
+				os.Exit(1)
+			}
+		}
+		if err := app.RestoreBackupWithPassphrase(context.Background(), cfg, cp, *restoreBackup, passphrase); err != nil {
+			fmt.Fprintln(os.Stderr, backupErrorText(err))
 			os.Exit(1)
 		}
 		fmt.Println("Данные из резервной копии восстановлены. Задачи остаются на паузе. Запустите сервер обычным способом.")

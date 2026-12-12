@@ -3,6 +3,7 @@ package surfaceingest
 import (
 	"net"
 	"net/url"
+	"sort"
 	"strings"
 
 	"golang.org/x/net/publicsuffix"
@@ -242,6 +243,14 @@ func filterStructuredHits(hits []SurfaceHit) []SurfaceHit {
 // and endpoints across prose bodies and tool outputs without adopting unrelated
 // external hosts or filename tokens.
 func ExtractPrecipitatedTargets(structuredTexts, proseTexts []string, seeds, excluded []ScopeSeed) []SurfaceHit {
+	return ExtractPrecipitatedTargetsWithScopedOutputs(structuredTexts, proseTexts, nil, seeds, excluded)
+}
+
+// ExtractPrecipitatedTargetsWithScopedOutputs повторяет поведение ExtractPrecipitatedTargets,
+// ограничивая scopedOutputs, в том числе результаты инструментов и автоматические контрольные точки,
+// только узлами, IP-адресами и поддоменами, соответствующими исходным целям проекта.
+// Это исключает автоматическое добавление посторонних узлов из результатов инструментов.
+func ExtractPrecipitatedTargetsWithScopedOutputs(structuredTexts, proseTexts, scopedOutputs []string, seeds, excluded []ScopeSeed) []SurfaceHit {
 	merged := map[string]*SurfaceHit{}
 	mergeHits := func(items []SurfaceHit) {
 		for _, item := range items {
@@ -276,9 +285,16 @@ func ExtractPrecipitatedTargets(structuredTexts, proseTexts []string, seeds, exc
 		mergeHits(extractExplicitServiceTokens(text))
 	}
 
-	allSeeds := make([]ScopeSeed, 0, len(seeds)+len(merged))
+	mergedKeys := make([]string, 0, len(merged))
+	for k := range merged {
+		mergedKeys = append(mergedKeys, k)
+	}
+	sort.Strings(mergedKeys)
+
+	allSeeds := make([]ScopeSeed, 0, len(seeds)+len(mergedKeys))
 	allSeeds = append(allSeeds, seeds...)
-	for _, hit := range merged {
+	for _, k := range mergedKeys {
+		hit := merged[k]
 		allSeeds = append(allSeeds, ScopeSeed{IP: hit.IP, Domain: hit.Domain})
 	}
 	if len(allSeeds) > 0 {
@@ -289,12 +305,29 @@ func ExtractPrecipitatedTargets(structuredTexts, proseTexts []string, seeds, exc
 			inScope, _ := ExtractSurface(text, allSeeds)
 			mergeHits(inScope)
 		}
+		for _, text := range scopedOutputs {
+			if strings.TrimSpace(text) == "" {
+				continue
+			}
+			inScope, _ := ExtractSurface(text, allSeeds)
+			mergeHits(inScope)
+		}
 	}
 
-	// Re-run builder.finish()-style specificity collapsing: if host:443 exists,
-	// fold bare host:0 into host:443 so we don't create duplicate port=0 rows.
-	collapsed := &surfaceBuilder{scope: newSurfaceScope(nil, true), hits: map[string]*SurfaceHit{}}
-	for _, hit := range merged {
+	// Повторяем объединение по правилу builder.finish() в устойчивом порядке ключей.
+	// При наличии host:443 присоединяем к нему host:0, чтобы не создавать дубликаты с нулевым портом.
+	orderedKeys := make([]string, 0, len(merged))
+	for k := range merged {
+		orderedKeys = append(orderedKeys, k)
+	}
+	sort.Strings(orderedKeys)
+
+	collapsed := &surfaceBuilder{
+		scope: newSurfaceScope(nil, true),
+		hits:  map[string]*SurfaceHit{},
+	}
+	for _, k := range orderedKeys {
+		hit := merged[k]
 		added := collapsed.add(hit.IP, hit.Domain, hit.Protocol, hit.Port)
 		for _, ep := range hit.Endpoints {
 			collapsed.addEndpoint(added, ep.Method, ep.Path)

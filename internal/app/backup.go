@@ -8,6 +8,11 @@ import (
 
 // RestoreBackup запрещает восстановление, пока сервер удерживает блокировку целевой базы.
 func RestoreBackup(ctx context.Context, cfg *config.Config, configPath, archive string) error {
+	return RestoreBackupWithPassphrase(ctx, cfg, configPath, archive, "")
+}
+
+// RestoreBackupWithPassphrase восстанавливает зашифрованную или прежнюю копию под блокировкой экземпляра.
+func RestoreBackupWithPassphrase(ctx context.Context, cfg *config.Config, configPath, archive, passphrase string) error {
 	path := cfg.Database.Path
 	if path == "" {
 		path = "data/conversations.db"
@@ -17,5 +22,5 @@ func RestoreBackup(ctx context.Context, cfg *config.Config, configPath, archive 
 		return e
 	}
 	defer unlock()
-	return backup.Restore(ctx, cfg, configPath, archive)
+	return backup.RestoreWithPassphrase(ctx, cfg, configPath, archive, passphrase)
 }

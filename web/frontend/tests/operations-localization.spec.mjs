@@ -23,6 +23,9 @@ test('Проверка резервной копии сохраняет точн
         manifest: { entries: [{}], external_secret_key: true }
     } });
     const main = await visit(page, 'settings?section=backup');
+    await expect(main.getByText(/Сохраните исходный ключ отдельно/)).toContainText('data/secret.key');
+    await expect(main.getByText(/Сохраните исходный ключ отдельно/)).toContainText('.csai-backup');
+    await expect(main.getByRole('button', { name: 'Скачать резервную копию', exact: true })).toBeVisible();
     await main.getByLabel('Выбрать файл резервной копии').setInputFiles({
         name: 'test.tar.gz', mimeType: 'application/gzip', buffer: Buffer.from('fixture')
     });

@@ -54,3 +54,15 @@ func TestExtractPrecipitatedTargetsFiltersNoiseAndKeepsProjectAssets(t *testing.
 		}
 	}
 }
+
+func TestScopedOutputsDoNotExpandProject(t *testing.T) {
+	// Данные стороннего проекта и исключённые записи не должны попадать в текущий проект.
+	output := []string{"https://docs.example.org/ https://outside.example.net/ https://skip.example.org/"}
+	if hits := ExtractPrecipitatedTargetsWithScopedOutputs(nil, nil, output, nil, nil); len(hits) != 0 {
+		t.Fatalf("Записи без проекта попали в список. Получено %v", hits)
+	}
+	hits := ExtractPrecipitatedTargetsWithScopedOutputs(nil, nil, output, []ScopeSeed{{Domain: "example.org"}}, []ScopeSeed{{Domain: "skip.example.org"}})
+	if len(hits) != 1 || hits[0].Domain != "docs.example.org" {
+		t.Fatalf("Нарушена изоляция данных проекта. Получено %v", hits)
+	}
+}
