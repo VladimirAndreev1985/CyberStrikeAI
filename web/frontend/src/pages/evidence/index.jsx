@@ -1,19 +1,30 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Banner, Button, Input, InputNumber, Select, SideSheet, Space, Switch, Table, Tabs, Tag, TextArea, Typography } from '@douyinfe/semi-ui';
 import './page.css';
 import { api, downloadFile } from '../../lib/http';
 import { useAuth } from '../../lib/auth';
 import { useI18n, useT } from '../../lib/i18n';
+import { eventStatus, eventSummary } from '../../lib/governance-labels.js';
 import { useResource } from '../../components/hooks';
 import { ErrorBanner, PageHeader, SectionCard, toastSuccess } from '../../components/ui';
 
 const ROLE_COLORS = { baseline: 'grey', proof: 'red', verification: 'green', supporting: 'blue' };
+const CAPTURE_MODE_COLORS = {
+    direct_http: 'green',
+    tool_stdout_bridge: 'orange',
+    external_import: 'purple',
+    web_fetch: 'cyan',
+    pi_provider_hook: 'blue',
+    go_http_transport: 'indigo'
+};
 
 export function EvidencePanel({ vulnerabilityId = '', conversationId = '', assessmentId = '', executionId = '' }) {
     const { t, lang } = useI18n();
+    const kindLabelId = useId();
     const { hasPermission } = useAuth();
-    const [kind, setKind] = useState('http');
+    const [selectedKind, setKind] = useState('http');
+    const kind = vulnerabilityId || (selectedKind === 'review' && !conversationId) ? 'http' : selectedKind;
     const [offset, setOffset] = useState(0);
     const [selected, setSelected] = useState(null);
     const [error, setError] = useState(null);
@@ -57,15 +68,20 @@ export function EvidencePanel({ vulnerabilityId = '', conversationId = '', asses
     }, [selected?.record?.id, hasPermission]);
 
     const resource = useResource(
-        () => api.get('/evidence', {
-            kind,
-            conversation_id: conversationId,
-            vulnerability_id: vulnerabilityId,
-            assessment_id: assessmentId,
-            execution_id: executionId,
-            offset,
-            limit: 30
-        }),
+        () => {
+            if (kind === 'review' && conversationId) {
+                return api.get('/evidence/review', { conversation_id: conversationId, limit: 150 });
+            }
+            return api.get('/evidence', {
+                kind,
+                conversation_id: conversationId,
+                vulnerability_id: vulnerabilityId,
+                assessment_id: assessmentId,
+                execution_id: executionId,
+                offset,
+                limit: 30
+            });
+        },
         [kind, conversationId, vulnerabilityId, assessmentId, executionId, offset]
     );
 
@@ -75,6 +91,15 @@ export function EvidencePanel({ vulnerabilityId = '', conversationId = '', asses
         verification: t('evidence.roleVerification', null, '复测'),
         supporting: t('evidence.roleSupporting', null, '辅助')
     }[value] || value);
+
+    const captureModeLabel = value => ({
+        direct_http: t('evidence.captureDirect', null, '直连抓包'),
+        tool_stdout_bridge: t('evidence.captureStdoutBridge', null, '工具输出解析'),
+        external_import: t('evidence.captureExternalImport', null, '外部插件导入'),
+        web_fetch: t('evidence.captureWebFetch', null, '公开网页抓取'),
+        pi_provider_hook: t('evidence.capturePiHook', null, 'Pi 原生回调'),
+        go_http_transport: t('evidence.captureGoTransport', null, 'Go HTTP 传输')
+    }[value] || value || '-');
 
     const open = async id => {
         setError(null);
@@ -143,7 +168,29 @@ export function EvidencePanel({ vulnerabilityId = '', conversationId = '', asses
     };
 
     const columns = [
-        { title: t('evidence.colSource', null, '来源'), dataIndex: 'source', width: 150 },
+        {
+            title: t('evidence.colSource', null, '来源 / 采集方式'),
+            dataIndex: 'source',
+            width: 210,
+            render: (v, r) => (
+                <Space wrap spacing={4}>
+                    <span>{v}</span>
+                    {r.provenance?.capture_mode && (
+                        <Tag size="small" color={CAPTURE_MODE_COLORS[r.provenance.capture_mode] || 'grey'}>
+                            {captureModeLabel(r.provenance.capture_mode)}
+                        </Tag>
+                    )}
+                    {r.provenance?.headers_redacted && (
+                        <Tag size="small" color="green">{t('evidence.headersRedacted')}</Tag>
+                    )}
+                    {r.truncated && (
+                        <Tag size="small" color="amber">
+                            {t('evidence.tagTruncated', null, '已截断')}
+                        </Tag>
+                    )}
+                </Space>
+            )
+        },
         {
             title: t('evidence.colTarget', null, '目标'),
             dataIndex: 'url',
@@ -165,6 +212,45 @@ export function EvidencePanel({ vulnerabilityId = '', conversationId = '', asses
         { title: t('evidence.colTime', null, '时间'), dataIndex: 'created_at', width: 180, render: v => new Date(v).toLocaleString(lang) }
     ];
 
+    const reviewCategoryLabel = value => ({
+        tool_execution: t('evidence.catTool', null, '工具执行'),
+        hitl_approval: t('evidence.catHitl', null, 'HITL 审批'),
+        http_evidence: t('evidence.catHttp', null, 'HTTP 证据'),
+        vulnerability: t('evidence.catVuln', null, '漏洞发现')
+    }[value] || value);
+
+    const reviewCategoryColor = {
+        tool_execution: 'blue',
+        hitl_approval: 'amber',
+        http_evidence: 'green',
+        vulnerability: 'red'
+    };
+
+    const reviewColumns = [
+        {
+            title: t('evidence.colCategory', null, '类别'),
+            dataIndex: 'category',
+            width: 190,
+            render: v => <Tag size="small" color={reviewCategoryColor[v] || 'grey'}>{reviewCategoryLabel(v)}</Tag>
+        },
+        {
+            title: t('evidence.colEvent', null, '事件'),
+            dataIndex: 'title',
+            render: (v, r) => (
+                r.category === 'http_evidence' && r.detail?.evidence_id ? (
+                    <Button theme="borderless" onClick={() => open(r.detail.evidence_id)} style={{ maxWidth: '100%', whiteSpace: 'normal', overflowWrap: 'anywhere' }}>
+                        {v}
+                    </Button>
+                ) : (
+                    <span style={{ overflowWrap: 'anywhere' }}>{v}</span>
+                )
+            )
+        },
+        { title: t('evidence.colStatus', null, '状态'), dataIndex: 'status', width: 140, render: v => eventStatus(v, t) },
+        { title: t('evidence.colSummary', null, '摘要'), dataIndex: 'summary', width: 220, render: (v, r) => eventSummary(v, r, t, captureModeLabel) },
+        { title: t('evidence.colTime', null, '时间'), dataIndex: 'timestamp', width: 180, render: v => v ? new Date(v).toLocaleString(lang) : '-' }
+    ];
+
     const roleOptions = [
         { value: 'baseline', label: roleLabel('baseline'), disabled: selected?.record?.source === 'web_fetch' },
         { value: 'proof', label: roleLabel('proof'), disabled: selected?.record?.source === 'web_fetch' },
@@ -173,41 +259,86 @@ export function EvidencePanel({ vulnerabilityId = '', conversationId = '', asses
     ];
 
     return <>
+        <span hidden id={kindLabelId}>{t('evidence.kindLabel', null, '记录类型')}</span>
         <Space wrap style={{ marginBottom: 16 }}>
             {!vulnerabilityId && (
                 <Select
-                    aria-label={t('evidence.kindLabel', null, '记录类型')}
+                    aria-labelledby={kindLabelId}
                     value={kind}
                     onChange={v => { setKind(v); setOffset(0); }}
                     optionList={[
                         { value: 'http', label: t('evidence.kindHttp', null, 'HTTP 证据') },
-                        { value: 'llm', label: t('evidence.kindLlm', null, '模型诊断') }
+                        { value: 'llm', label: t('evidence.kindLlm', null, '模型诊断') },
+                        ...(conversationId ? [{ value: 'review', label: t('evidence.kindReview', null, '会话复盘时间线') }] : [])
                     ]}
                 />
             )}
             <Button onClick={() => resource.reload()}>{t('common.refresh', null, '刷新')}</Button>
-            {hasPermission('agent:execute') && (
+            {kind !== 'review' && hasPermission('agent:execute') && (
                 <Button onClick={() => setDraft({ url: '', method: 'GET', headers: '{}', body: '', timeout_seconds: 30, insecure: false, conversation_id: conversationId })}>
                     {t('evidence.newRequest', null, '新建 HTTP 请求')}
                 </Button>
             )}
         </Space>
         <ErrorBanner error={error || resource.error} />
-        <Table size="small" scroll={{ x: 820 }} loading={resource.loading} pagination={false} dataSource={resource.data?.items || []} rowKey="id" columns={columns} />
-        <Space style={{ marginTop: 12 }}>
-            <Button disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 30))}>{t('common.previousPage', null, '上一页')}</Button>
-            <Button disabled={!resource.data?.has_more} onClick={() => setOffset(resource.data.next_offset)}>{t('common.nextPage', null, '下一页')}</Button>
-        </Space>
+        {kind === 'review' && conversationId ? (
+            <>
+                {resource.data?.summary && (
+                    <Space wrap style={{ marginBottom: 12 }}>
+                        <Tag color={resource.data.summary.all_stopped ? 'green' : 'amber'}>
+                            {resource.data.summary.all_stopped ? t('evidence.reviewDone') : t('evidence.reviewPending')}
+                        </Tag>
+                        <Tag color="blue">{t('evidence.reviewTools', {
+                                total: resource.data.summary.tool_executions || 0,
+                                blocked: resource.data.summary.blocked_tools || 0,
+                                failed: resource.data.summary.failed_tools || 0
+                            })}</Tag>
+                        <Tag color="amber">{t('evidence.reviewApprovals', {
+                                total: resource.data.summary.hitl_total || 0,
+                                pending: resource.data.summary.hitl_pending || 0,
+                                rejected: resource.data.summary.hitl_rejected || 0
+                            })}</Tag>
+                        <Tag color="green">{t('evidence.reviewEvidence', { count: resource.data.summary.http_evidence_count || 0 })}</Tag>
+                        <Tag color="red">{t('evidence.reviewVulns', { count: resource.data.summary.vulnerabilities_count || 0 })}</Tag>
+                    </Space>
+                )}
+                <Table size="small" scroll={{ x: 980 }} loading={resource.loading} pagination={false} dataSource={resource.data?.events || []} rowKey="id" columns={reviewColumns} />
+            </>
+        ) : (
+            <>
+                <Table size="small" scroll={{ x: 980 }} loading={resource.loading} pagination={false} dataSource={resource.data?.items || []} rowKey="id" columns={columns} />
+                <Space style={{ marginTop: 12 }}>
+                    <Button disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 30))}>{t('common.previousPage', null, '上一页')}</Button>
+                    <Button disabled={!resource.data?.has_more} onClick={() => setOffset(resource.data.next_offset)}>{t('common.nextPage', null, '下一页')}</Button>
+                </Space>
+            </>
+        )}
 
         <SideSheet visible={!!selected} title={t('evidence.detailTitle', null, '记录详情')} width="min(850px, 100vw)" onCancel={() => setSelected(null)}>
             {selected && <>
                 <Typography.Paragraph style={{ overflowWrap: 'anywhere' }}>
-                    {selected.record.id} · {selected.record.source}<br />
+                    {selected.record.id} · {selected.record.source}
+                    {selected.record.provenance?.capture_mode ? ` · ${captureModeLabel(selected.record.provenance.capture_mode)}` : ''}<br />
                     {selected.record.url}<br />
                     SHA-256 · {selected.record.sha256}
+                    {selected.record.provenance?.transforms?.length > 0 && (
+                        <><br />{t('evidence.transformsLabel', null, '采集与脱敏标记')} · {selected.record.provenance.transforms.map(id => t('evidence.transforms.' + id, null, id)).join(', ')}</>
+                    )}
+                    {selected.record.provenance?.note && (
+                        <><br />{t('evidence.provenanceNote', null, '来源备注')} · {selected.record.provenance.note}</>
+                    )}
                 </Typography.Paragraph>
+                {selected.record.provenance?.capture_mode === 'tool_stdout_bridge' && (
+                    <Banner type="info" closeIcon={null} description={t('evidence.stdoutBridgeHint', null, '此记录由工具标准输出解析入库，不等同于完整原始网卡抓包；核验关键细节时请结合工具回执或使用直连重发复核。')} />
+                )}
+                {selected.record.provenance?.capture_mode === 'external_import' && (
+                    <Banner type="info" closeIcon={null} description={t('evidence.externalImportHint', null, '此记录由外部插件/操作员手动导入（未由平台主动发包）；如用于漏洞证明建议结合重发器或实测回执复核。')} />
+                )}
                 {selected.record.truncated && (
                     <Banner type="warning" closeIcon={null} description={t('evidence.truncatedHint', null, '正文达到保存上限；此记录包含截断标记，不能当作完整数据包。')} />
+                )}
+                {selected.record.provenance?.headers_redacted && (
+                    <Banner type="info" closeIcon={null} description={t('evidence.headersRedacted')} />
                 )}
                 {selected.record.source === 'pi_native_provider' && (
                     <Banner type="info" closeIcon={null} description={t('evidence.piNativeHint', null, '使用 Pi 原生回调：请求 payload、响应状态、provider 流事件及最终会话结果。事件不是逐字节 SSE。')} />

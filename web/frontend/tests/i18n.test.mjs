@@ -125,6 +125,7 @@ test('Проверка резервной копии на русском сох�
     assert.equal(operationError('备份校验失败: 备份不允许包含明文 secret.key'), 'Ошибка проверки резервной копии. Копия не должна содержать незашифрованный файл secret.key.');
     assert.equal(operationError('备份校验失败: 备份口令错误或归档已损坏'), 'Ошибка проверки резервной копии. Неверный пароль или архив повреждён.');
     assert.match(ru('backup.warning'), /data\/secret\.key/);
-    assert.match(ru('backup.warning'), /\.csai-backup/);
-    assert.match(ru('backup.desc'), /не зашифрован/);
+    assert.match(ru('backup.archiveFormats'), /\.csai-backup/);
+    assert.match(ru('backup.desc'), /AES-256-GCM/);
+    assert.equal(operationError('备份加密口令至少需要 8 个非空字符'), 'Пароль резервной копии должен содержать не менее 8 символов.');
 });

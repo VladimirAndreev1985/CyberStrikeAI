@@ -8384,14 +8384,14 @@
   },
   "backup": {
     "title": "Backup & Migration",
-    "desc": "The unencrypted .tar.gz archive includes SQLite snapshots, Pi sessions, settings, project workspaces, knowledge bases, roles and skills.",
-    "warning": "Keep the original key separately. Backups exclude data/secret.key and the value of CSAI_SECRET_KEY. Pause tasks and disable schedules before exporting. Store the archive securely. This page only checks .tar.gz archives. Stop the server before restoring. Restore encrypted .csai-backup archives from the command line.",
-    "exportBtn": "Download instance backup",
+    "desc": "Export a password-encrypted snapshot (AES-256-GCM and Argon2id) of SQLite databases, Pi sessions, settings, project workspaces, knowledge, roles and skills. The data/secret.key file is excluded.",
+    "warning": "Pause tasks and disable schedules before exporting. A separate backup password is required. Keep it separate from the original master key (data/secret.key or CSAI_SECRET_KEY). This page only verifies the archive. It does not replace live data.",
+    "exportBtn": "Download encrypted backup",
     "inspectHeading": "Validate backup archive",
     "chooseFile": "Select backup archive",
-    "inspectBtn": "Upload & validate backup",
+    "inspectBtn": "Upload and verify encrypted backup",
     "inspectPassed": "Validation passed: {{count}} files",
-    "externalKeyWarning": "This backup uses an external CSAI_SECRET_KEY; supply the original key when restoring.",
+    "externalKeyWarning": "The master key is not included. Before restoring, place the original secret.key in the target data directory or supply the original key via CSAI_SECRET_KEY.",
     "restoreInstructions": "Stop CSAI, run {{command}} in the installation directory, then start the server normally. Tasks stay paused after restoration.",
     "passphraseShort": "The backup password must contain at least 8 characters after trimming spaces.",
     "passphraseMismatch": "The backup passwords do not match.",
@@ -8400,7 +8400,7 @@
     "exportConfirmPlaceholder": "Confirm backup password",
     "inspectPassPlaceholder": "Password to decrypt this backup",
     "restoreEncrypted": "Ensure the original data/secret.key or CSAI_SECRET_KEY is available. Stop CSAI and run {{command}} in the installation directory. Enter the backup password when prompted or supply it via CSAI_BACKUP_PASSPHRASE. Start the server normally. Tasks stay paused.",
-    "archiveFormats": "Check .tar.gz archives here. Restore encrypted .csai-backup archives from the command line."
+    "archiveFormats": "Check encrypted .csai-backup files here. Restore legacy .tar.gz archives that contain no embedded key offline from the command line."
   },
   "evidence": {
     "pageTitle": "Evidence & Diagnostics",
@@ -8415,7 +8415,7 @@
     "kindHttp": "HTTP Evidence",
     "kindLlm": "Model Diagnostics",
     "newRequest": "New HTTP Request",
-    "colSource": "Source",
+    "colSource": "Source and capture method",
     "colTarget": "Target",
     "colStatus": "Status",
     "colDuration": "Duration (ms)",
@@ -8513,7 +8513,8 @@
       "medium": "Medium",
       "low": "Low",
       "info": "Info"
-    }
+    },
+    "headersRedacted": "Sensitive headers hidden"
   },
   "serverMessages": {
     "tooManyFiles": "Too many files in the backup",

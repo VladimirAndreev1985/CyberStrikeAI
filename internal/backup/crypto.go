@@ -10,6 +10,7 @@ import (
 	"io"
 	"math"
 	"strings"
+	"unicode/utf8"
 
 	"golang.org/x/crypto/argon2"
 )
@@ -40,7 +41,8 @@ const (
 
 // ValidatePassphrase проверяет минимальную длину пароля резервной копии.
 func ValidatePassphrase(passphrase string) error {
-	if len(strings.TrimSpace(passphrase)) < MinPassphraseLength {
+	// При создании архива считаем символы, как в форме. Пароль для расшифровки не меняем.
+	if utf8.RuneCountInString(strings.TrimSpace(passphrase)) < MinPassphraseLength {
 		return fmt.Errorf("备份加密口令至少需要 %d 个非空字符", MinPassphraseLength)
 	}
 	return nil

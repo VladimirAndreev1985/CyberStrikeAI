@@ -132,10 +132,13 @@ func TestEncryptedBackupExcludesAndPreservesSecretKey(t *testing.T) {
 }
 
 func TestValidatePassphraseRejectsShort(t *testing.T) {
-	for _, bad := range []string{"", "   ", "1234567", "  short  "} {
+	for _, bad := range []string{"", "   ", "1234567", "  short  ", "четыре", "🔑🔑🔑🔑"} {
 		if err := ValidatePassphrase(bad); err == nil {
 			t.Fatalf("expected short passphrase %q to be rejected", bad)
 		}
+	}
+	if err := ValidatePassphrase("пароль🚀а"); err != nil {
+		t.Fatalf("Пароль из восьми символов отклонён. %v", err)
 	}
 	if err := ValidatePassphrase("12345678"); err != nil {
 		t.Fatalf("unexpected error for valid passphrase: %v", err)
@@ -156,7 +159,7 @@ func TestStageRejectsSmuggledSecretKey(t *testing.T) {
 	}
 }
 
-func TestWebArchiveKeepsOriginalKeySeparate(t *testing.T) {
+func TestLegacyArchiveKeepsOriginalKeySeparate(t *testing.T) {
 	t.Setenv("CSAI_SECRET_KEY", "")
 	dir := t.TempDir()
 	data := filepath.Join(dir, "data")
@@ -195,7 +198,7 @@ func TestWebArchiveKeepsOriginalKeySeparate(t *testing.T) {
 		t.Fatal(err)
 	}
 	if manifest.Encrypted || IsEncryptedArchive(archive.Bytes()) || !manifest.SecretKeyExcluded || manifest.SecretKeyFingerprint == "" {
-		t.Fatal("Параметры архива отличаются от описания на странице резервных копий")
+		t.Fatal("Не сохранён формат прежнего архива без ключа")
 	}
 	if _, err = Stage(context.Background(), bytes.NewReader(archive.Bytes()), t.TempDir()); err != nil {
 		t.Fatal(err)

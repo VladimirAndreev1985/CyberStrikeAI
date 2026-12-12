@@ -76,3 +76,40 @@ func TestModelCredentialsRedacted(t *testing.T) {
 		t.Fatalf("LLM token metrics were mistakenly redacted: req=%s resp=%s", r.Payload.Request, r.Payload.Response)
 	}
 }
+
+func TestProvenancePreservesRecordingPolicyAndExistingRows(t *testing.T) {
+	ctx := context.Background()
+	s := fixture(t)
+	record := Record{Kind: "http", Source: "web_fetch", Method: "GET", URL: "https://fixture.invalid/", Status: 200}
+	id, err := s.Save(ctx, record, Payload{RequestHeaders: http.Header{"Authorization": {"test-only"}}, Response: []byte(strings.Repeat("x", 4500))})
+	if err != nil || id == "" {
+		t.Fatalf("Сохранение тестовой записи. %v", err)
+	}
+	item, err := s.Get(ctx, id, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if item.Provenance == nil || !item.Provenance.HeadersRedacted || !item.Truncated || item.Provenance.CaptureMode != CaptureModeWebFetch || item.Payload.RequestHeaders.Get("Authorization") != "[REDACTED]" {
+		t.Fatal("Неверные отметки об обработке записи")
+	}
+	// До обновления столбца с происхождением данных не было.
+	if _, err := s.db.Exec("ALTER TABLE operation_evidence DROP COLUMN provenance"); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 2; i++ {
+		upgraded, err := New(s.db, []byte(strings.Repeat("k", 32)), config.OperationsConfig{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		old, err := upgraded.Get(ctx, id, true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if old.SHA256 != item.SHA256 || old.Provenance == nil || old.Provenance.CaptureMode != CaptureModeWebFetch || len(old.Payload.Response) != 4096 {
+			t.Fatal("Изменилась сохранённая запись")
+		}
+		if saved, err := upgraded.Save(ctx, record, Payload{}); err != nil || saved != "" {
+			t.Fatalf("При отключённой записи появились новые данные. %v", err)
+		}
+	}
+}

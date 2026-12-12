@@ -8322,14 +8322,14 @@
   },
   "backup": {
     "title": "备份与迁移",
-    "desc": "未加密的 .tar.gz 归档包含 SQLite 一致性快照、Pi 会话、配置、项目工作区、知识库、角色与技能。",
-    "warning": "请单独保管原密钥。备份不包含 data/secret.key 或 CSAI_SECRET_KEY 的值。导出前请暂停全部任务并关闭定时执行，妥善保管备份。当前页面只验证备份（.tar.gz），恢复前请停止服务。加密的 .csai-backup 备份请通过命令行恢复。",
-    "exportBtn": "下载实例备份",
+    "desc": "导出经口令加密（AES-256-GCM + Argon2id）的实例快照，涵盖数据库、Pi 会话、配置、项目工作区、知识库、角色与技能。SQLite 使用一致性快照，且绝不打包明文 data/secret.key。",
+    "warning": "导出前请暂停全部任务并关闭定时执行。备份包强制使用独立口令加密且不包含 data/secret.key；请将备份口令与主密钥（data/secret.key 或 CSAI_SECRET_KEY）分开妥善保管。当前页面只验证备份，不覆盖运行中的数据。",
+    "exportBtn": "下载加密实例备份",
     "inspectHeading": "验证待恢复备份",
     "chooseFile": "选择备份文件",
-    "inspectBtn": "上传并校验备份",
+    "inspectBtn": "上传并校验加密备份",
     "inspectPassed": "校验通过：{{count}} 个文件",
-    "externalKeyWarning": "此备份使用外部 CSAI_SECRET_KEY，恢复时需要提供原密钥。",
+    "externalKeyWarning": "此备份不含明文主密钥；恢复前请确保原 data/secret.key 已放回目标 data 目录，或通过环境变量 CSAI_SECRET_KEY 提供原密钥。",
     "restoreInstructions": "停止 CSAI 后，在部署目录执行 {{command}}；完成后正常启动。恢复不会自动开始任务。",
     "passphraseShort": "备份加密口令至少需要 8 个非空字符。",
     "passphraseMismatch": "两次输入的备份加密口令不一致。",
@@ -8338,7 +8338,7 @@
     "exportConfirmPlaceholder": "再次确认备份加密口令",
     "inspectPassPlaceholder": "输入该备份的解密口令",
     "restoreEncrypted": "停止 CSAI 后，在部署目录执行 {{command}}（命令会安全提示输入备份口令，也可通过环境变量 CSAI_BACKUP_PASSPHRASE 提供）；请确保原 data/secret.key 或 CSAI_SECRET_KEY 已就位；完成后正常启动。恢复不会自动开始任务。",
-    "archiveFormats": "此页面可验证 .tar.gz 归档。加密的 .csai-backup 归档请通过命令行恢复。"
+    "archiveFormats": "此处只验证已加密的 .csai-backup 文件。请在服务停止后通过命令行恢复不含明文密钥的旧版 .tar.gz 归档。"
   },
   "evidence": {
     "pageTitle": "证据与诊断",
@@ -8353,7 +8353,7 @@
     "kindHttp": "HTTP 证据",
     "kindLlm": "模型诊断",
     "newRequest": "新建 HTTP 请求",
-    "colSource": "来源",
+    "colSource": "来源 / 采集方式",
     "colTarget": "目标",
     "colStatus": "状态",
     "colDuration": "耗时 ms",
@@ -8451,7 +8451,8 @@
       "medium": "中危",
       "low": "低危",
       "info": "信息"
-    }
+    },
+    "headersRedacted": "敏感请求头或响应头已隐藏"
   },
   "serverMessages": {
     "tooManyFiles": "备份文件数量过多",

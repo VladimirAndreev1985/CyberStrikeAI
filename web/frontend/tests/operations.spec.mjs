@@ -15,6 +15,6 @@ test.describe('global operations',()=>{
   await expect.poll(()=>mockApi.calls('POST','/api/evidence/request').length).toBe(1);expect(mockApi.calls('POST','/api/evidence/request')[0].body).toMatchObject({method:'GET',url:'https://example.com/a?b=%2f',headers:{},replay_of:'fixture-evidence'});
  });
  test('backup UI requires manual offline restore and never applies on upload',async({page})=>{
-  const main=await visit(page,'settings?section=backup');await expect(main.getByText(/当前页面只验证备份/)).toBeVisible();await expect(main.getByRole('button',{name:'上传并校验备份'})).toBeDisabled();
+  const main=await visit(page,'settings?section=backup');await expect(main.getByText(/当前页面只验证备份/)).toBeVisible();await expect(main.getByRole('button',{name:'上传并校验加密备份'})).toBeDisabled();
  });
 });

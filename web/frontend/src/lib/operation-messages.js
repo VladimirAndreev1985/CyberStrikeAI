@@ -15,6 +15,8 @@ export function operationError(message) {
             return translate(key, { detail: serverMessage(message.slice(prefix.length)) }, message);
         }
     }
+    const min = /^备份加密口令至少需要 (\d+) 个非空字符$/u.exec(message);
+    if (min) return translate('serverDetails.passwordMin', { min: min[1] }, message);
     const key = /^请配置 (\S+) 搜索 API Key$/u.exec(message);
     if (key) return translate('serverDetails.key', { provider: key[1] }, message);
     const length = /^搜索词须为 1–(\d+) 个字符$/u.exec(message);
@@ -29,8 +31,15 @@ export function operationError(message) {
 export function restoreInstructions(message, t) {
     if (typeof message !== 'string') return message;
     // Путь и кавычки уже подготовлены сервером. Вставляем команду целиком, без разбора аргументов.
-    const match = /^停止 CSAI 后，在部署目录执行 (\.\/cyberstrike-ai -config [\s\S]+ -restore-backup [\s\S]+)；完成后正常启动。恢复不会自动开始任务。$/u.exec(message);
-    return match ? t('backup.restoreInstructions', { command: match[1] }, message) : message;
+    const prefix = '停止 CSAI 后，在部署目录执行 ';
+    const suffix = '；完成后正常启动。恢复不会自动开始任务。';
+    const encrypted = '（命令会安全提示输入备份口令，也可通过环境变量 CSAI_BACKUP_PASSPHRASE 提供）；请确保原 data/secret.key 或 CSAI_SECRET_KEY 已就位';
+    if (!message.startsWith(prefix) || !message.endsWith(suffix)) return message;
+    const body = message.slice(prefix.length, -suffix.length);
+    const protectedCopy = body.endsWith(encrypted);
+    const command = protectedCopy ? body.slice(0, -encrypted.length) : body;
+    if (!command.startsWith('./cyberstrike-ai -config ') || !command.includes(' -restore-backup ')) return message;
+    return t(protectedCopy ? 'backup.restoreEncrypted' : 'backup.restoreInstructions', { command }, message);
 }
 
 export function modelProbeError(message, t) {

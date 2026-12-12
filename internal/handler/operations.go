@@ -84,6 +84,7 @@ func (h *ConfigHandler) RegisterOperationsRoutes(r *gin.RouterGroup) {
 	r.GET("/config/operations/sandbox", o.SandboxStatus)
 	r.PUT("/config/operations", o.UpdateConfig)
 	r.GET("/evidence", o.List)
+	r.GET("/evidence/review", o.ReviewTimeline)
 	r.GET("/evidence/:id", o.Get)
 	r.GET("/evidence/:id/export", o.Export)
 	r.POST("/evidence/request", o.Send)

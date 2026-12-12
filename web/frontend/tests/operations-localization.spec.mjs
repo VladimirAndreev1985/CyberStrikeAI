@@ -1,4 +1,4 @@
-import { test, expect, visit, UI_PERMISSIONS } from './fixtures.mjs';
+import { test, expect, visit, UI_PERMISSIONS, PROJECT } from './fixtures.mjs';
 
 test.use({ appLanguage: 'ru-RU', appPermissions: [...UI_PERMISSIONS, 'config:write'] });
 
@@ -17,21 +17,27 @@ test('Проверка поиска показывает ответ сервис
 });
 
 test('Проверка резервной копии сохраняет точную команду с пробелами и кавычками', async ({ page, mockApi }) => {
-    const command = "./cyberstrike-ai -config 'dir a/config.yaml' -restore-backup 'dir b/копия.tar.gz'";
+    const command = "./cyberstrike-ai -config 'dir a/config.yaml' -restore-backup 'dir b/копия.csai-backup'";
     mockApi.respond('POST', '/api/config/backup/inspect', { json: {
-        instructions: '停止 CSAI 后，在部署目录执行 ' + command + '；完成后正常启动。恢复不会自动开始任务。',
-        manifest: { entries: [{}], external_secret_key: true }
+        instructions: '停止 CSAI 后，在部署目录执行 ' + command + '（命令会安全提示输入备份口令，也可通过环境变量 CSAI_BACKUP_PASSPHRASE 提供）；请确保原 data/secret.key 或 CSAI_SECRET_KEY 已就位；完成后正常启动。恢复不会自动开始任务。',
+        manifest: { entries: [{}], secret_key_excluded: true, external_secret_key: false }
     } });
     const main = await visit(page, 'settings?section=backup');
-    await expect(main.getByText(/Сохраните исходный ключ отдельно/)).toContainText('data/secret.key');
-    await expect(main.getByText(/Сохраните исходный ключ отдельно/)).toContainText('.csai-backup');
-    await expect(main.getByRole('button', { name: 'Скачать резервную копию', exact: true })).toBeVisible();
     await main.getByLabel('Выбрать файл резервной копии').setInputFiles({
-        name: 'test.tar.gz', mimeType: 'application/gzip', buffer: Buffer.from('fixture')
+        name: 'test.csai-backup', mimeType: 'application/octet-stream', buffer: Buffer.from('fixture')
     });
-    await main.getByRole('button', { name: 'Загрузить и проверить копию' }).click();
+    const inspect = main.getByRole('button', { name: 'Загрузить и проверить копию' });
+    await inspect.click();
+    await expect(main.getByText('Введите пароль для расшифровки резервной копии.')).toBeVisible();
+    expect(mockApi.calls('POST', '/api/config/backup/inspect')).toHaveLength(0);
+    const password = main.getByLabel('Пароль для расшифровки копии');
+    await password.fill('fixture-only');
+    await inspect.click();
+    await expect(password).toHaveValue('');
     await expect(main.getByText(/Остановите CSAI/)).toContainText(command);
-    await expect(main.getByText(/Для этой копии использовался внешний ключ CSAI_SECRET_KEY/)).toBeVisible();
+    await expect(main.getByText(/Архив не содержит исходного ключа/)).toBeVisible();
+    await expect(main.getByText(/Остановите CSAI/)).toContainText('CSAI_BACKUP_PASSPHRASE');
+    expect(mockApi.calls('POST', '/api/config/backup/inspect')).toHaveLength(1);
     await expect(main).not.toContainText(/[\u3400-\u9fff]/u);
 });
 
@@ -44,4 +50,60 @@ test('Общие функции и доказательства открываю
     await main.getByRole('button', { name: 'Новый HTTP-запрос' }).click();
     await expect(page.getByRole('button', { name: 'Отправить один раз' })).toBeVisible();
     expect(mockApi.calls('POST', '/api/evidence/request')).toHaveLength(0);
+});
+
+test('Проверка пароля не отправляет короткое или неподтверждённое значение', async ({ page, mockApi }) => {
+    const main = await visit(page, 'settings?section=backup');
+    const download = main.getByRole('button', { name: 'Скачать зашифрованную копию' });
+    await download.click();
+    await expect(main.getByText(/Пароль резервной копии должен содержать/)).toBeVisible();
+    await main.getByLabel('Пароль для архива (от 8 символов)').fill('test-data-only');
+    await download.click();
+    await expect(main.getByText('Пароли резервной копии не совпадают.')).toBeVisible();
+    expect(mockApi.calls('POST', '/api/config/backup/export')).toHaveLength(0);
+});
+
+test('Хронология переводит статусы и счётчики, сохраняя исходные названия', async ({ page, mockApi }) => {
+    mockApi.respond('GET', '/api/evidence/review', { json: {
+        summary: { all_stopped: true, tool_executions: 1, blocked_tools: 0, failed_tools: 0, vulnerabilities_count: 1 },
+        events: [
+            { id: 'tool-fixture', title: 'fixture_event', status: 'success', category: 'tool_execution', summary: '15 ms' },
+            { id: 'record-fixture', title: 'Проверка / 案例', status: 'high / confirmed', category: 'vulnerability', summary: 'example.test' }
+        ]
+    } });
+    const main = await visit(page, 'evidence?conversation=fixture-conversation');
+    await main.getByLabel('Тип записи').click();
+    await page.getByText('Хронология диалога', { exact: true }).click();
+    await expect(main.getByText('Выполнение и согласования завершены')).toBeVisible();
+    await expect(main.getByText(/Вызовы инструментов — 1 · Заблокировано — 0/)).toBeVisible();
+    await expect(main.getByText('Высокая / Подтверждена')).toBeVisible();
+    await expect(main.getByText('Проверка / 案例')).toBeVisible();
+    await expect(main.getByText('15 мс', { exact: true })).toBeVisible();
+    expect(mockApi.writes()).toEqual([]);
+});
+
+test('Экспорт защищённой копии проверяет длину пароля и очищает оба поля', async ({ page, mockApi }) => {
+    mockApi.respond('POST', '/api/config/backup/export', {
+        headers: { 'content-disposition': 'attachment; filename="test.csai-backup"' },
+        contentType: 'application/octet-stream',
+        body: 'fixture-only'
+    });
+    const main = await visit(page, 'settings?section=backup');
+    const password = main.getByLabel('Пароль для архива (от 8 символов)');
+    const confirm = main.getByLabel('Повторите пароль для архива');
+    const download = main.getByRole('button', { name: 'Скачать зашифрованную копию' });
+    await password.fill('🔑🔑🔑🔑');
+    await confirm.fill('🔑🔑🔑🔑');
+    await download.click();
+    await expect(main.getByText(/Пароль резервной копии должен содержать/)).toBeVisible();
+    expect(mockApi.calls('POST', '/api/config/backup/export')).toHaveLength(0);
+    const example = 'слово🔑12';
+    await password.fill(example);
+    await confirm.fill(example);
+    const [archive] = await Promise.all([page.waitForEvent('download'), download.click()]);
+    expect(archive.suggestedFilename()).toBe('test.csai-backup');
+    expect(mockApi.calls('POST', '/api/config/backup/export').map(r => r.body)).toEqual([{ passphrase: example }]);
+    await expect(password).toHaveValue('');
+    await expect(confirm).toHaveValue('');
+    await expect(main).not.toContainText(/[\u3400-\u9fff]/u);
 });

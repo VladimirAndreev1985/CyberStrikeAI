@@ -113,3 +113,103 @@ func TestOperationsConfigSaveKeepsUnrelatedYAML(t *testing.T) {
 		t.Fatal("configuration not persisted")
 	}
 }
+
+func TestOperationsReviewTimeline(t *testing.T) {
+	db, e := database.NewDB(filepath.Join(t.TempDir(), "fixture.db"), zap.NewNop())
+	if e != nil {
+		t.Fatal(e)
+	}
+	defer db.Close()
+	cp := filepath.Join(t.TempDir(), "config.yaml")
+	os.WriteFile(cp, []byte("custom: preserve\n"), 0600)
+	h := NewConfigHandler(cp, &config.Config{Operations: config.OperationsConfig{RecordHTTP: true}}, nil, nil, nil, nil, nil, zap.NewNop())
+	old, oldSandbox := evidence.Default(), sandbox.Default()
+	defer func() { evidence.SetDefault(old); sandbox.SetDefault(oldSandbox) }()
+	if e = h.InitOperations(db); e != nil {
+		t.Fatal(e)
+	}
+
+	// ReviewTimeline объединяет tool_executions, hitl_interrupts и operation_evidence для владельца и ограничивает доступ остальных.
+	conv, e := db.CreateConversation("review-fixture", database.ConversationCreateMeta{})
+	if e != nil {
+		t.Fatal(e)
+	}
+	db.SetResourceOwner("conversation", conv.ID, "owner")
+	_, _ = db.Exec(`INSERT INTO tool_executions(id, tool_name, arguments, status, start_time, duration_ms, owner_user_id, conversation_id) VALUES('ex-1','http_request','{}','completed',CURRENT_TIMESTAMP,35,'owner',?)`, conv.ID)
+	_, _ = db.Exec(`INSERT INTO hitl_interrupts(id, conversation_id, mode, tool_name, status, decision, decided_by, created_at) VALUES('hi-1',?,'review','execute','resolved','approve','owner',CURRENT_TIMESTAMP)`, conv.ID)
+	_, e = h.operations.Store.Save(context.Background(), evidence.Record{
+		Kind: "http", Source: "http_request", Method: "GET", URL: "https://example.com/health", Status: 200,
+		Identity: evidence.Identity{OwnerID: "owner", ConversationID: conv.ID},
+	}, evidence.Payload{Response: []byte("ok")})
+	if e != nil {
+		t.Fatal(e)
+	}
+
+	rw := httptest.NewRecorder()
+	rc, _ := gin.CreateTestContext(rw)
+	rc.Request = httptest.NewRequest("GET", "/api/evidence/review?conversation_id="+conv.ID, nil)
+	rc.Set(security.ContextSessionKey, security.Session{
+		UserID: "owner", Scope: database.RBACScopeOwn,
+		Permissions: map[string]bool{"monitor:read": true, "vulnerability:read": true},
+	})
+	h.operations.ReviewTimeline(rc)
+	if rw.Code != 200 {
+		t.Fatalf("review timeline returned %d: %s", rw.Code, rw.Body.String())
+	}
+	var reviewResp struct {
+		Summary map[string]any   `json:"summary"`
+		Events  []map[string]any `json:"events"`
+	}
+	if err := json.Unmarshal(rw.Body.Bytes(), &reviewResp); err != nil {
+		t.Fatal(err)
+	}
+	if len(reviewResp.Events) != 3 {
+		t.Fatalf("expected 3 aggregated timeline events (exec+hitl+http), got %d: %s", len(reviewResp.Events), rw.Body.String())
+	}
+
+	// Для недоступной записи разрешения проверяются даже в короткой сводке.
+	request := func(permissions map[string]bool) *httptest.ResponseRecorder {
+		t.Helper()
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		c.Request = httptest.NewRequest("GET", "/api/evidence/review?limit=1&conversation_id="+conv.ID, nil)
+		c.Set(security.ContextSessionKey, security.Session{UserID: "owner", Scope: database.RBACScopeOwn, Permissions: permissions})
+		h.operations.ReviewTimeline(c)
+		return w
+	}
+	if w := request(map[string]bool{}); w.Code != 403 {
+		t.Fatalf("Доступ без разрешения на чтение. Код %d", w.Code)
+	}
+	if _, err := db.Exec(`INSERT INTO tool_executions(id,tool_name,arguments,status,start_time,owner_user_id,conversation_id)
+        VALUES('ex-2','fixture','{}','running','2000-01-01 00:00:00','owner',?)`, conv.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.CreateVulnerability(&database.Vulnerability{ConversationID: conv.ID, Title: "Пример записи", Severity: "high", Status: "confirmed", Target: "fixture.invalid"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, allowed := range []bool{false, true} {
+		w := request(map[string]bool{"monitor:read": true, "vulnerability:read": allowed})
+		if w.Code != 200 {
+			t.Fatalf("Чтение хронологии вернуло %d. %s", w.Code, w.Body.String())
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), &reviewResp); err != nil {
+			t.Fatal(err)
+		}
+		if len(reviewResp.Events) != 1 || reviewResp.Summary["all_stopped"] != false || (reviewResp.Summary["vulnerabilities_count"] == float64(1)) != allowed {
+			t.Fatalf("Сводка с ограничением одной записью. %s", w.Body.String())
+		}
+	}
+
+	// Посторонний пользователь с правами только на свои записи должен получить 404.
+	ow := httptest.NewRecorder()
+	oc, _ := gin.CreateTestContext(ow)
+	oc.Request = httptest.NewRequest("GET", "/api/evidence/review?conversation_id="+conv.ID, nil)
+	oc.Set(security.ContextSessionKey, security.Session{
+		UserID: "other", Scope: database.RBACScopeOwn,
+		Permissions: map[string]bool{"monitor:read": true},
+	})
+	h.operations.ReviewTimeline(oc)
+	if ow.Code != 404 {
+		t.Fatalf("expected 404 for unauthorized reviewer, got %d", ow.Code)
+	}
+}
