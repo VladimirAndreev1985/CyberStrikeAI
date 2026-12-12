@@ -14,7 +14,10 @@ import (
 	"go.uber.org/zap"
 )
 
-const asmResultSyncPageSize = 100
+const (
+	asmResultSyncPageSize      = 100
+	asmPartialSyncRetryBackoff = 10 * time.Minute
+)
 
 type ResultSyncView struct {
 	Status         string                        `json:"status"`
@@ -213,6 +216,7 @@ func (s *Service) syncTaskResultType(ctx context.Context, item *database.ASMTask
 	allItems := make([]database.ASMResultItem, 0)
 	seen := make(map[string]struct{})
 	var screenshotPayloads []interface{}
+	rawFetched := 0
 	for page := 1; page <= 10000; page++ {
 		beforeCount := len(allItems)
 		payload, listErr := adapter.ListAssets(ctx, conn, AssetFilter{TaskID: item.RemoteTaskID, Type: assetType, Page: page, PageSize: asmResultSyncPageSize})
@@ -251,8 +255,17 @@ func (s *Service) syncTaskResultType(ctx context.Context, item *database.ASMTask
 		if assetType == "site" || assetType == "screenshot" {
 			screenshotPayloads = append(screenshotPayloads, payload)
 		}
+		// В ответе ScopeSentry общее число строк указано до исключения чужих записей.
+		// Страница без новых разрешённых записей по-прежнему останавливает обработку.
+		rawPageCount := len(rows)
+		if wrapper, ok := payload.(map[string]interface{}); ok && item.Provider == ProviderScopeSentry {
+			if rc := numberInt(wrapper["raw_page_count"]); rc > rawPageCount && rc <= asmResultSyncPageSize && rc-rawPageCount == numberInt(wrapper["filtered_out_count"]) {
+				rawPageCount = rc
+			}
+		}
+		rawFetched += rawPageCount
 		total, hasTotal := findResultTotal(payload, 0)
-		if len(rows) == 0 || len(rows) < asmResultSyncPageSize || len(allItems) == beforeCount || (hasTotal && len(allItems) >= total) {
+		if rawPageCount < asmResultSyncPageSize || len(allItems) == beforeCount || (hasTotal && rawFetched >= total) {
 			break
 		}
 	}
@@ -268,13 +281,17 @@ func (s *Service) syncTaskResultType(ctx context.Context, item *database.ASMTask
 	return len(allItems), nil
 }
 
-func (s *Service) syncTaskResults(ctx context.Context, id string) (ResultSyncView, error) {
+func (s *Service) syncTaskResults(ctx context.Context, id string, onlyIncomplete bool) (ResultSyncView, error) {
 	item, err := s.db.GetASMTask(id)
 	if err != nil {
 		return ResultSyncView{}, err
 	}
+	existingView := s.resultSyncView(item)
 	var errors []string
 	for _, resultType := range providerResultTypes(item.Provider) {
+		if onlyIncomplete && existingView.typeCompleted(resultType.ID) {
+			continue
+		}
 		if _, syncErr := s.syncTaskResultType(ctx, item, resultType.ID); syncErr != nil {
 			errors = append(errors, resultType.ID+": "+truncateError(syncErr))
 		}
@@ -290,13 +307,17 @@ func (s *Service) syncTaskResults(ctx context.Context, id string) (ResultSyncVie
 }
 
 func (s *Service) SyncTaskResults(ctx context.Context, id string) (ResultSyncView, error) {
+	return s.syncTaskResultsWithSlot(ctx, id, false)
+}
+
+func (s *Service) syncTaskResultsWithSlot(ctx context.Context, id string, onlyIncomplete bool) (ResultSyncView, error) {
 	select {
 	case s.resultSyncSem <- struct{}{}:
 		defer func() { <-s.resultSyncSem }()
 	case <-ctx.Done():
 		return ResultSyncView{}, ctx.Err()
 	}
-	return s.syncTaskResults(ctx, id)
+	return s.syncTaskResults(ctx, id, onlyIncomplete)
 }
 
 func (s *Service) RequestTaskResultsSync(id string) (ResultSyncView, error) {
@@ -351,7 +372,7 @@ func (s *Service) queueTaskResultSync(id string, markPending bool) {
 		defer func() { s.resultSyncMu.Lock(); delete(s.resultSyncJobs, id); s.resultSyncMu.Unlock() }()
 		ctx, cancel := context.WithTimeout(s.workerCtx, 30*time.Minute)
 		defer cancel()
-		if _, err := s.SyncTaskResults(ctx, id); err != nil {
+		if _, err := s.syncTaskResultsWithSlot(ctx, id, !markPending); err != nil {
 			s.logger.Warn("自动同步 ASM 任务结果失败", zap.String("task_id", id), zap.Error(err))
 		}
 	}()
@@ -399,10 +420,37 @@ func (s *Service) reconcileTaskResults(ctx context.Context) {
 	if err != nil {
 		return
 	}
+	now := time.Now().UTC()
 	for _, item := range items {
-		if s.resultSyncView(item).Status != "completed" {
+		if shouldAutoReconcileResultSync(s.resultSyncView(item), now) {
 			s.enqueueTaskResultSync(item.ID)
 		}
 	}
 	s.reconcileAgentContinuations(ctx)
+}
+
+func shouldAutoReconcileResultSync(view ResultSyncView, now time.Time) bool {
+	switch view.Status {
+	case "completed", "syncing":
+		return false
+	case "partial", "failed":
+		var latest time.Time
+		for _, st := range view.Types {
+			if !st.UpdatedAt.IsZero() && st.UpdatedAt.After(latest) {
+				latest = st.UpdatedAt
+			}
+			if st.StartedAt != nil && st.StartedAt.After(latest) {
+				latest = *st.StartedAt
+			}
+			if st.SyncedAt != nil && st.SyncedAt.After(latest) {
+				latest = *st.SyncedAt
+			}
+		}
+		if !latest.IsZero() && now.Sub(latest) < asmPartialSyncRetryBackoff {
+			return false
+		}
+		return true
+	default:
+		return true
+	}
 }

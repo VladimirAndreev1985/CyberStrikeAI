@@ -228,3 +228,45 @@ test('asm-scan: unified source label in asset-library and one-click push to ASM 
     await expect(createDialog).toBeVisible();
     await expect(createDialog.locator('textarea').first()).toHaveValue('portal.localhost');
 });
+
+test.describe('Проект в формах импорта ASM', () => {
+    test.use({ appLanguage: 'ru-RU' });
+
+    for (const [action, title, submit] of [
+        ['import-assets', 'Импортировать в библиотеку активов', 'Начать импорт активов'],
+        ['import-vulnerabilities', 'Импортировать уязвимости', 'Начать импорт уязвимостей']
+    ]) {
+        test(`${title} — выбор проекта сбрасывается при смене задачи`, async ({ page, mockApi }) => {
+            const resource = { ...ASM_RESOURCE, name: 'Локальный пример' };
+            const projects = [{ ...PROJECT, name: 'Проект А' }, { ...PROJECT, id: 'other', name: 'Проект Б' }];
+            const tasks = [...projects, null].map((project, i) => ({
+                ...ASM_TASK, id: `task-${i}`, name: `Задача ${i + 1}`,
+                resource_name: resource.name, project_id: project?.id
+            }));
+            mockApi.respond('GET', '/api/projects', { json: { projects, total: projects.length } });
+            mockApi.respond('GET', '/api/asm/resources', { json: { resources: [resource] } });
+            mockApi.respond('GET', '/api/asm/tasks', { json: { tasks, total: tasks.length, page: 1, page_size: 20 } });
+            const submitted = [];
+            for (const task of tasks) {
+                mockApi.respond('POST', `/api/asm/tasks/${task.id}/${action}`, entry => {
+                    submitted.push([task.id, entry.body.project_id]);
+                    return { json: { task_id: task.id, created: 0, updated: 0 } };
+                });
+            }
+
+            const main = await visit(page, 'asm-scan');
+            for (const [i, task] of tasks.entries()) {
+                const row = main.locator('tbody tr').filter({ hasText: task.name });
+                await row.getByTitle(title, { exact: true }).click();
+                const dialog = page.getByRole('dialog').filter({ hasText: submit });
+                await expect(dialog).toBeVisible();
+                if (projects[i]) await expect(dialog.getByText(projects[i].name, { exact: true })).toBeVisible();
+                await expect(dialog).not.toContainText(/[\u3400-\u9fff]/u);
+                await dialog.getByRole('button', { name: submit }).click();
+                await expect.poll(() => submitted[i]).toEqual([task.id, task.project_id || '']);
+                await dialog.getByRole('button', { name: 'Отмена' }).click();
+                await expect(dialog).toBeHidden();
+            }
+        });
+    }
+});

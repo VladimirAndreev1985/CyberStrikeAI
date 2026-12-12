@@ -1781,6 +1781,77 @@ func scopeSentrySearchValue(value string) (string, error) {
 	return value, nil
 }
 
+// filterScopeSentryTaskRows исключает строки других задач при совпадении части имени.
+// Например, выбор задачи «Проект» не должен включать данные задачи «Проект Альфа».
+func filterScopeSentryTaskRows(payload interface{}, exactTaskName string) (rawCount int, filteredOut int) {
+	dataMap := valueMap(pathValue(payload, "data"))
+	if dataMap == nil {
+		return 0, 0
+	}
+	rawList, ok := dataMap["list"].([]interface{})
+	if !ok {
+		return 0, 0
+	}
+	rawCount = len(rawList)
+	exactTaskName = strings.TrimSpace(exactTaskName)
+	if exactTaskName == "" || rawCount == 0 {
+		return rawCount, 0
+	}
+	kept := make([]interface{}, 0, rawCount)
+	for _, item := range rawList {
+		row := valueMap(item)
+		if row == nil {
+			continue
+		}
+		if !scopeSentryRowMatchesTaskName(row, exactTaskName) {
+			filteredOut++
+			continue
+		}
+		kept = append(kept, item)
+	}
+	if filteredOut > 0 {
+		dataMap["list"] = kept
+	}
+	return rawCount, filteredOut
+}
+
+func scopeSentryRowMatchesTaskName(row map[string]interface{}, exactTaskName string) bool {
+	var labels []string
+	for _, key := range []string{"taskName", "task_name", "task", "tasks"} {
+		raw, exists := row[key]
+		if !exists || raw == nil {
+			continue
+		}
+		switch typed := raw.(type) {
+		case string:
+			if s := strings.TrimSpace(typed); s != "" {
+				labels = append(labels, s)
+			}
+		case []string:
+			for _, elem := range typed {
+				if s := strings.TrimSpace(elem); s != "" {
+					labels = append(labels, s)
+				}
+			}
+		case []interface{}:
+			for _, elem := range typed {
+				if s := meaningfulString(elem); s != "" {
+					labels = append(labels, s)
+				}
+			}
+		}
+	}
+	if len(labels) == 0 {
+		return true
+	}
+	for _, label := range labels {
+		if strings.EqualFold(label, exactTaskName) {
+			return true
+		}
+	}
+	return false
+}
+
 func (a *ScopeSentryAdapter) ListAssets(ctx context.Context, conn *Connection, filter AssetFilter) (interface{}, error) {
 	assetType := strings.ToLower(strings.TrimSpace(filter.Type))
 	if assetType == "" {
@@ -1795,6 +1866,7 @@ func (a *ScopeSentryAdapter) ListAssets(ctx context.Context, conn *Connection, f
 		return nil, err
 	}
 	expressions := make([]string, 0, 2)
+	var exactTaskName string
 	if strings.TrimSpace(filter.TaskID) != "" {
 		taskID, err := normalizeScopeSentryTaskID(filter.TaskID)
 		if err != nil {
@@ -1804,13 +1876,16 @@ func (a *ScopeSentryAdapter) ListAssets(ctx context.Context, conn *Connection, f
 		if err != nil {
 			return nil, err
 		}
-		name, err := scopeSentrySearchValue(strings.TrimSpace(fmt.Sprint(scopeSentryMap(scopeSentryData(detail))["name"])))
+		rawName := meaningfulString(scopeSentryMap(scopeSentryData(detail))["name"])
+		if rawName == "" {
+			return nil, fmt.Errorf("ScopeSentry не вернул название задачи %s. Запрос всех активов без фильтра отменён.", taskID)
+		}
+		exactTaskName = rawName
+		name, err := scopeSentrySearchValue(rawName)
 		if err != nil {
 			return nil, err
 		}
-		if name != "" && name != "<nil>" {
-			expressions = append(expressions, `task="`+name+`"`)
-		}
+		expressions = append(expressions, `task="`+name+`"`)
 	}
 	if strings.TrimSpace(filter.Query) != "" {
 		queryValue, err := scopeSentrySearchValue(filter.Query)
@@ -1828,6 +1903,7 @@ func (a *ScopeSentryAdapter) ListAssets(ctx context.Context, conn *Connection, f
 	if err != nil {
 		return nil, err
 	}
+	rawPageCount, filteredOut := filterScopeSentryTaskRows(payload, exactTaskName)
 	total := pathValue(payload, "data", "total")
 	if total == nil {
 		totalPayload, totalErr := scopeSentryRequest(ctx, client, conn, token, http.MethodPost, "/api/assets/common/total", nil, map[string]interface{}{
@@ -1837,9 +1913,17 @@ func (a *ScopeSentryAdapter) ListAssets(ctx context.Context, conn *Connection, f
 			total = pathValue(totalPayload, "data", "total")
 		}
 	}
+	if filteredOut > 0 && page == 1 && rawPageCount < size {
+		kept := rawPageCount - filteredOut
+		total = kept
+		if dataMap := valueMap(pathValue(payload, "data")); dataMap != nil {
+			dataMap["total"] = kept
+		}
+	}
 	return map[string]interface{}{
 		"provider": ProviderScopeSentry, "resource_id": conn.Resource.ID,
 		"asset_type": assetType, "results": payload, "total": total,
+		"raw_page_count": rawPageCount, "filtered_out_count": filteredOut,
 	}, nil
 }
 

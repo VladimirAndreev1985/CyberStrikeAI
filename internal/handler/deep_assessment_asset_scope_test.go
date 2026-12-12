@@ -338,3 +338,34 @@ func assetInProject(t *testing.T, db *database.DB, projectID, name string) bool 
 	}
 	return count > 0
 }
+
+func TestDeepAssessmentAssetRefreshRespectsManualDeletion(t *testing.T) {
+	h, task := deepAssessmentFixture(t)
+	project, err := h.db.CreateProject(&database.Project{Name: "Архив"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	task.ProjectID = project.ID
+	actor := assessmentAssetActor{
+		userID: task.OwnerID,
+		allow:  map[string]bool{"asset:write": true},
+		scope:  func(string) string { return database.RBACScopeAll },
+	}
+	hits := []deepassessment.SurfaceHit{{Domain: "record.example", Port: 443, Protocol: "https"}}
+	ids, err := h.applySurfaceHits(actor, task, "fixture", hits)
+	if err != nil || len(ids) != 1 {
+		t.Fatalf("Не удалось создать тестовую запись, ids=%v, err=%v", ids, err)
+	}
+	access := database.RBACListAccess{UserID: task.OwnerID, Scope: database.RBACScopeAll}
+	if err := h.db.DeleteAsset(ids[0], access); err != nil {
+		t.Fatal(err)
+	}
+	ids, err = h.applySurfaceHits(actor, task, "fixture", hits)
+	if err != nil || len(ids) != 0 {
+		t.Fatalf("После удаления повторная запись вернула ids=%v, err=%v", ids, err)
+	}
+	_, count, err := h.db.ListAssets(10, 0, database.AssetListFilter{ProjectID: project.ID}, access)
+	if err != nil || count != 0 {
+		t.Fatalf("После удаления проект должен оставаться пустым, записей %d, err=%v", count, err)
+	}
+}
